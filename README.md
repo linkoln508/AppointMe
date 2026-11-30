@@ -141,3 +141,20 @@ After login we save the token, the time when it expires and the user info in `lo
 These page checks are just for convenience. The real protection is in the API.
 
 **The risk of `localStorage`:** any JavaScript on our pages can read it. If someone manages to put their own script on our site (this is called XSS), the script can steal the token and use the API as that user until the token expires. To make this harder, we never put data from the API into the page as raw HTML, only as text (`escapeHtml` in `js/utils.js` and `.text()`). Tokens also live only 60 minutes. A safer option would be an `httpOnly` cookie (JavaScript can't read it), but then we'd need CSRF protection and a different setup on the API side, so for this project we keep `localStorage`.
+
+
+## Working hours
+
+Each business has a weekly schedule in the `working_hours` table, one row per day.
+Days are stored like .NET `DayOfWeek`: 0 = Sunday, 1 = Monday ... 6 = Saturday.
+
+- `GET /api/businesses/{id}/working-hours` - anyone can see it. Always returns 7 days,
+  if a day is missing in the db it comes back as closed.
+- `PUT /api/businesses/{id}/working-hours` - only the owner (or admin). Sends the whole
+  week (7 days) and it replaces the old one.
+
+Rules checked on PUT (`WorkingWeekValidator`): exactly 7 different days, closed day has no
+times, open < close, break is optional but if it's there it must be inside open hours.
+
+Default hours: when a new business is created (`BusinessesController.Create`) it gets
+Mon-Fri 09:00-17:00, Sat and Sun closed. The days are built in `DefaultWorkingHours.For()`.
