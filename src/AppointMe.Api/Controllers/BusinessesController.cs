@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using AppointMe.Api.Auth;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using AppointMe.Api.Models.Schedule;
 
 namespace AppointMe.Api.Controllers
 {
@@ -15,12 +16,14 @@ namespace AppointMe.Api.Controllers
         private readonly IBusinessRepository _businesses;
         private readonly ICategoryRepository _categories;
         private readonly IAuthorizationService _authorization;
+        private readonly IWorkingHoursRepository _workingHours;
 
-        public BusinessesController(IBusinessRepository businesses, ICategoryRepository categories, IAuthorizationService authorization)
+        public BusinessesController(IBusinessRepository businesses, ICategoryRepository categories, IAuthorizationService authorization, IWorkingHoursRepository workingHours)
         {
             _businesses = businesses;
             _categories = categories;
             _authorization = authorization;
+            _workingHours = workingHours;
         }
 
 
@@ -55,6 +58,10 @@ namespace AppointMe.Api.Controllers
             business.OwnerId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
 
             var newId = await _businesses.CreateAsync(business);
+            
+            var rows = DefaultWorkingHours.For(newId);
+
+            await _workingHours.ReplaceWeekAsync(newId, rows);
 
             var created = await _businesses.GetByIdAsync(newId);
 
