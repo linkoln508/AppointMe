@@ -1,4 +1,4 @@
-using AppointMe.Api.Auth;
+﻿using AppointMe.Api.Auth;
 using AppointMe.Api.Data;
 using AppointMe.Api.Middleware;
 using AppointMe.Api.Models;
@@ -108,6 +108,8 @@ builder.Services.AddScoped<IAuthorizationHandler, BusinessOwnerHandler>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 
 builder.Services.AddScoped<IWorkingHoursRepository, EfWorkingHoursRepository>();
+
+builder.Services.AddScoped<IAppointmentRepository, EfAppointmentRepository>();
 
 builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>

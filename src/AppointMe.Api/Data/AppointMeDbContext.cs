@@ -15,6 +15,8 @@ public class AppointMeDbContext : IdentityDbContext<ApplicationUser, IdentityRol
 
     public DbSet<Service> Services => Set<Service>();
 
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+
     // EF Core вызывает когда строит модель базы
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {   
