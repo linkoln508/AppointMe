@@ -44,5 +44,14 @@ public class EfAppointmentRepository : IAppointmentRepository
         _db.Appointments.Add(appointment);
         await _db.SaveChangesAsync();
         return appointment.Id;
+    }    // без AsNoTracking: запись потом меняем и сохраняем
+    public async Task<Appointment?> GetByIdAsync(Guid id)
+    {
+        return await _db.Appointments.FindAsync(id);
+    }
+
+    public async Task SaveAsync()
+    {
+        await _db.SaveChangesAsync();
     }
 }
