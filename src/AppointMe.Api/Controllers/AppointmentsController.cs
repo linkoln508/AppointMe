@@ -18,17 +18,20 @@ public class AppointmentsController : ControllerBase
     private readonly IBusinessRepository _businesses;
     private readonly IServiceRepository _services;
     private readonly IWorkingHoursRepository _workingHours;
+    private readonly IAuthorizationService _authorization;
 
     public AppointmentsController(
         IAppointmentRepository appointments,
         IBusinessRepository businesses,
         IServiceRepository services,
-        IWorkingHoursRepository workingHours)
+        IWorkingHoursRepository workingHours,
+        IAuthorizationService authorization)
     {
         _appointments = appointments;
         _businesses = businesses;
         _services = services;
         _workingHours = workingHours;
+        _authorization = authorization;
     }
 
     [Authorize(Roles = Roles.Customer)]
@@ -108,5 +111,41 @@ public class AppointmentsController : ControllerBase
         };
 
         return Created($"/api/appointments/{id}", response);
+    }
+    [Authorize]
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid id)
+    {
+        var appointment = await _appointments.GetByIdAsync(id);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // отменить может клиент этой записи, владелец бизнеса или админ
+        var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
+        if (appointment.CustomerId != userId)
+        {
+            var business = await _businesses.GetByIdAsync(appointment.BusinessId);
+            if (business == null)
+            {
+                return NotFound();
+            }
+
+            var result = await _authorization.AuthorizeAsync(User, business, "BusinessOwnerOfResource");
+            if (!result.Succeeded)
+            {
+                return Forbid();
+            }
+        }
+
+        var error = appointment.Cancel(DateTime.Now);
+        if (error != null)
+        {
+            return Conflict(error);
+        }
+
+        await _appointments.SaveAsync();
+        return NoContent();
     }
 }

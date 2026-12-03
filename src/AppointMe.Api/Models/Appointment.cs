@@ -12,5 +12,23 @@ namespace AppointMe.Api.Models
         public AppointmentStatus Status { get; set; } = AppointmentStatus.Confirmed;
         public DateTime CreatedAt { get; set; }      // ставит сервер
         public DateTime? CancelledAt { get; set; }
+
+        // null = отменили, иначе причина отказа
+        public string? Cancel(DateTime now)
+        {
+            if (Status != AppointmentStatus.Confirmed)
+            {
+                return "Only confirmed appointments can be cancelled.";
+            }
+
+            if (StartTime <= now)
+            {
+                return "Past appointments cannot be cancelled.";
+            }
+
+            Status = AppointmentStatus.Cancelled;
+            CancelledAt = now;
+            return null;
+        }
     }
 }
