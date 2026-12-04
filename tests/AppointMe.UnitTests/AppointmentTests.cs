@@ -56,4 +56,40 @@ public class AppointmentTests
         error.Should().NotBeNull();
         appointment.Status.Should().Be(status);
     }
+
+    // 4. подтверждённая, уже закончилась → завершается
+    [Fact]
+    public void Complete_ConfirmedEnded_SetsCompleted()
+    {
+        var appointment = Make(AppointmentStatus.Confirmed, Now.AddHours(-2));
+
+        var error = appointment.Complete(Now);
+
+        error.Should().BeNull();
+        appointment.Status.Should().Be(AppointmentStatus.Completed);
+    }
+
+    // 5. ещё не закончилась → нельзя
+    [Fact]
+    public void Complete_NotEndedYet_ReturnsError()
+    {
+        var appointment = Make(AppointmentStatus.Confirmed, Now.AddMinutes(-10));
+
+        var error = appointment.Complete(Now);
+
+        error.Should().NotBeNull();
+        appointment.Status.Should().Be(AppointmentStatus.Confirmed);
+    }
+
+    // 6. отменённую завершить нельзя
+    [Fact]
+    public void Complete_Cancelled_ReturnsError()
+    {
+        var appointment = Make(AppointmentStatus.Cancelled, Now.AddHours(-2));
+
+        var error = appointment.Complete(Now);
+
+        error.Should().NotBeNull();
+        appointment.Status.Should().Be(AppointmentStatus.Cancelled);
+    }
 }

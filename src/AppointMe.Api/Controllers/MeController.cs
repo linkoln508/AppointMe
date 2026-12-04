@@ -13,10 +13,12 @@ namespace AppointMe.Api.Controllers
     public class MeController : ControllerBase
     {
         private readonly IBusinessRepository _businesses;
+        private readonly IAppointmentRepository _appointments;
 
-        public MeController(IBusinessRepository businesses)
+        public MeController(IBusinessRepository businesses, IAppointmentRepository appointments)
         {
             _businesses = businesses;
+            _appointments = appointments;
         }
 
         [Authorize(Roles = Roles.BusinessOwner)]
@@ -28,6 +30,20 @@ namespace AppointMe.Api.Controllers
             var businesses = await _businesses.GetByOwnerAsync(userId);
 
             return Ok(businesses);
+        }
+        [Authorize(Roles = Roles.Customer)]
+        [HttpGet("appointments")]
+        public async Task<IActionResult> GetMyAppointments([FromQuery] string scope = "upcoming")
+        {
+            if (scope != "upcoming" && scope != "past")
+            {
+                return BadRequest("scope must be upcoming or past");
+            }
+
+            var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
+
+            var list = await _appointments.GetForCustomerAsync(userId, scope == "upcoming", DateTime.Now);
+            return Ok(list);
         }
     }
 }

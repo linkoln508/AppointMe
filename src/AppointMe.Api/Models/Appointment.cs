@@ -30,5 +30,22 @@ namespace AppointMe.Api.Models
             CancelledAt = now;
             return null;
         }
+
+        // null = отметили, иначе причина отказа
+        public string? Complete(DateTime now)
+        {
+            if (Status != AppointmentStatus.Confirmed)
+            {
+                return "Only confirmed appointments can be completed.";
+            }
+
+            if (EndTime > now)
+            {
+                return "Appointment has not ended yet.";
+            }
+
+            Status = AppointmentStatus.Completed;
+            return null;
+        }
     }
 }

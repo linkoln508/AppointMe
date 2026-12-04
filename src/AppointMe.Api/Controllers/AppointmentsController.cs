@@ -148,4 +148,61 @@ public class AppointmentsController : ControllerBase
         await _appointments.SaveAsync();
         return NoContent();
     }
+
+    [Authorize(Roles = Roles.BusinessOwnerOrAdmin)]
+    [HttpGet("/api/businesses/{businessId:guid}/appointments")]
+    public async Task<IActionResult> GetBusinessDay(Guid businessId, [FromQuery] DateOnly? date)
+    {
+        if (date == null)
+        {
+            return BadRequest("date is required, e.g. ?date=2026-12-04");
+        }
+
+        var business = await _businesses.GetByIdAsync(businessId);
+        if (business == null)
+        {
+            return NotFound();
+        }
+
+        var result = await _authorization.AuthorizeAsync(User, business, "BusinessOwnerOfResource");
+        if (!result.Succeeded)
+        {
+            return Forbid();
+        }
+
+        var list = await _appointments.GetForBusinessDayAsync(businessId, date.Value);
+        return Ok(list);
+    }
+
+    [Authorize(Roles = Roles.BusinessOwnerOrAdmin)]
+    [HttpPost("{id:guid}/complete")]
+    public async Task<IActionResult> Complete(Guid id)
+    {
+        var appointment = await _appointments.GetByIdAsync(id);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        var business = await _businesses.GetByIdAsync(appointment.BusinessId);
+        if (business == null)
+        {
+            return NotFound();
+        }
+
+        var result = await _authorization.AuthorizeAsync(User, business, "BusinessOwnerOfResource");
+        if (!result.Succeeded)
+        {
+            return Forbid();
+        }
+
+        var error = appointment.Complete(DateTime.Now);
+        if (error != null)
+        {
+            return Conflict(error);
+        }
+
+        await _appointments.SaveAsync();
+        return NoContent();
+    }
 }
