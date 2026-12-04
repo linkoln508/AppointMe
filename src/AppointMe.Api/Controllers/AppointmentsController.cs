@@ -57,19 +57,7 @@ public class AppointmentsController : ControllerBase
         // 2. расписание на этот день недели (нет строки — выходной)
         var date = DateOnly.FromDateTime(startTime);
         var week = await _workingHours.GetByBusinessIdAsync(request.BusinessId);
-        var row = week.FirstOrDefault(w => w.DayOfWeek == date.DayOfWeek);
-
-        var day = row == null
-            ? new WorkingDayDto { DayOfWeek = date.DayOfWeek, IsClosed = true }
-            : new WorkingDayDto
-            {
-                DayOfWeek = row.DayOfWeek,
-                IsClosed = row.IsClosed,
-                OpenTime = row.OpenTime,
-                CloseTime = row.CloseTime,
-                BreakStart = row.BreakStart,
-                BreakEnd = row.BreakEnd
-            };
+        var day = WorkingDayDto.ForDay(week, date.DayOfWeek);
 
         // 3. какое время в этот день уже занято
         var busy = await _appointments.GetBusyRangesAsync(request.BusinessId, date);
