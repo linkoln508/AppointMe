@@ -83,7 +83,7 @@ $(renderNav);
 
 function requireRole(allowedRoles) {
   if (!isLoggedIn()) {
-    window.location.href = "/pages/login.html?returnUrl=" + encodeURIComponent(window.location.pathname);
+    window.location.href = "/pages/login.html?returnUrl=" + encodeURIComponent(window.location.pathname + window.location.search);
     return;
   }
 

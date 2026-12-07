@@ -14,13 +14,12 @@ public class EfAppointmentRepository : IAppointmentRepository
         _db = db;
     }
 
-    // Занятые отрезки бизнеса в один день (отменённые записи не считаются).
+    // Занятые отрезки бизнеса в один день
     public async Task<List<TimeRange>> GetBusyRangesAsync(Guid businessId, DateOnly date)
     {
-        var dayStart = date.ToDateTime(TimeOnly.MinValue); // начало дня, например 2026-12-03 00:00
-        var dayEnd = dayStart.AddDays(1);                  // начало следующего дня, 2026-12-04 00:00
+        var dayStart = date.ToDateTime(TimeOnly.MinValue);
+        var dayEnd = dayStart.AddDays(1);
 
-        // один запрос, фильтр в базе: только этот бизнес, только этот день, без отменённых
         var rows = await _db.Appointments
             .AsNoTracking()
             .Where(a => a.BusinessId == businessId
@@ -30,7 +29,6 @@ public class EfAppointmentRepository : IAppointmentRepository
             .Select(a => new { a.StartTime, a.EndTime })
             .ToListAsync();
 
-        // уже в памяти: из даты+времени берём только время, как нужно калькулятору
         return rows
             .Select(r => new TimeRange
             {
@@ -45,7 +43,7 @@ public class EfAppointmentRepository : IAppointmentRepository
         _db.Appointments.Add(appointment);
         await _db.SaveChangesAsync();
         return appointment.Id;
-    }    // без AsNoTracking: запись потом меняем и сохраняем
+    }
     public async Task<Appointment?> GetByIdAsync(Guid id)
     {
         return await _db.Appointments.FindAsync(id);
@@ -56,7 +54,7 @@ public class EfAppointmentRepository : IAppointmentRepository
         await _db.SaveChangesAsync();
     }
 
-    // мои записи: upcoming — будущие по возрастанию, иначе прошедшие по убыванию
+    // Мои записи. upcoming — будущие по возрастанию, иначе прошедшие по убыванию
     public async Task<List<AppointmentResponse>> GetForCustomerAsync(Guid customerId, bool upcoming, DateTime now)
     {
         var query =

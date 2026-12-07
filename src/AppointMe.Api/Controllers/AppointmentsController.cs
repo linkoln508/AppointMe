@@ -38,10 +38,9 @@ public class AppointmentsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateAppointmentRequest request)
     {
-        // время от клиента — местное время бизнеса, без часового пояса
+        // время от клиента, местное время бизнеса, без часового пояса
         var startTime = DateTime.SpecifyKind(request.StartTime, DateTimeKind.Unspecified);
 
-        // 1. бизнес и услуга должны существовать и быть включены
         var business = await _businesses.GetByIdAsync(request.BusinessId);
         if (business == null || !business.IsActive)
         {
@@ -54,15 +53,15 @@ public class AppointmentsController : ControllerBase
             return NotFound();
         }
 
-        // 2. расписание на этот день недели (нет строки — выходной)
+        // Расписание на этот день недели (нет строки-выходной)
         var date = DateOnly.FromDateTime(startTime);
         var week = await _workingHours.GetByBusinessIdAsync(request.BusinessId);
         var day = WorkingDayDto.ForDay(week, date.DayOfWeek);
 
-        // 3. какое время в этот день уже занято
+        // Занятое время
         var busy = await _appointments.GetBusyRangesAsync(request.BusinessId, date);
 
-        // 4. не доверяем клиенту: время начала должно быть среди свободных слотов
+        // Время начала среди свободных слотов
         var slots = SlotCalculator.GetAvailableSlots(
             day, service.DurationMinutes, busy, DateTime.Now, date);
 
@@ -71,7 +70,6 @@ public class AppointmentsController : ControllerBase
             return Conflict("Slot is not available");
         }
 
-        // 5. сохраняем: время окончания и клиента определяет сервер
         var appointment = new Appointment
         {
             BusinessId = request.BusinessId,
