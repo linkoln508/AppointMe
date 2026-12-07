@@ -51,3 +51,25 @@ function deactivateBusiness(id) {
 function activateBusiness(id) {
   return $.ajax({ url: API_URL + "/api/admin/businesses/" + id + "/activate", method: "POST" });
 }
+
+function getSlots(businessId, serviceId, date) {
+  return $.getJSON( API_URL + "/api/businesses/" + businessId + "/services/" + serviceId + "/slots?date=" + date);
+}
+
+function createAppointment(data) {
+  return $.ajax({
+    url: API_URL + "/api/appointments",
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify(data)
+  });
+}
+
+function getMyAppointments(scope) {
+  return $.getJSON(API_URL + "/api/me/appointments?scope=" + scope);
+}
+
+function cancelAppointment(id) {
+  return $.ajax({ url: API_URL + "/api/appointments/" + id + "/cancel", method: "POST" });
+}
+

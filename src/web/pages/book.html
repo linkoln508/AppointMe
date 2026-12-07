@@ -15,12 +15,21 @@
         </nav>
     </header>
     <main>
-        <h2>Бронювання</h2>
-        <p>Незабаром тут можна буде обрати час.</p>
-    </main>
+    <h2>Бронювання</h2>
+    <div id="service-info">Завантаження…</div>
+
+    <label for="date">Оберіть дату:</label>
+    <input type="date" id="date">
+
+    <div id="slots"></div>
+    <p id="book-message"></p>
+</main>
         <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
         <script src="../js/config.js"></script>
+        <script src="../js/utils.js"></script>
         <script src="../js/auth.js"></script>
         <script src="../js/api.js"></script>
+        <script>requireRole(["Customer"]);</script>
+        <script src="../js/book.js"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.CancelledAt).HasColumnType("timestamp without time zone");
         builder.Property(a => a.CreatedAt)
             .HasColumnType("timestamp without time zone")
-            .HasDefaultValueSql("now()");   // база сама ставит время создания
+            .HasDefaultValueSql("now()");
 
         builder.HasOne<Business>()
             .WithMany()

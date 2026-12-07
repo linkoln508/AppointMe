@@ -20,7 +20,7 @@ public class SlotCalculatorTests
         slots.Should().BeEmpty();
     }
 
-    [Fact] // День 09:00–12:00, услуга 60 минут. День режется кусками по длительности услуги, начиная с открытия
+    [Fact] // Услуга 60 минут. День режется кусками по длительности услуги, начиная с открытия
     public void GetAvailableSlots_NineToTwelve_HourService_ReturnsThreeSlots()
     {
         var day = new WorkingDayDto

@@ -16,11 +16,7 @@ public class SlotsController : ControllerBase
     private readonly IWorkingHoursRepository _workingHours;
     private readonly IAppointmentRepository _appointments;
 
-    public SlotsController(
-        IBusinessRepository businesses,
-        IServiceRepository services,
-        IWorkingHoursRepository workingHours,
-        IAppointmentRepository appointments)
+    public SlotsController(IBusinessRepository businesses, IServiceRepository services,IWorkingHoursRepository workingHours,IAppointmentRepository appointments)
     {
         _businesses = businesses;
         _services = services;

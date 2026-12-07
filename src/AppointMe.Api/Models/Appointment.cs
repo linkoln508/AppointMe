@@ -10,18 +10,18 @@ namespace AppointMe.Api.Models
         public DateTime StartTime { get; set; }
         public DateTime EndTime { get; set; }
         public AppointmentStatus Status { get; set; } = AppointmentStatus.Confirmed;
-        public DateTime CreatedAt { get; set; }      // ставит сервер
+        public DateTime CreatedAt { get; set; }
         public DateTime? CancelledAt { get; set; }
 
-        // null = отменили, иначе причина отказа
+        // null - отменили \ причина отказа
         public string? Cancel(DateTime now)
         {
             if (Status != AppointmentStatus.Confirmed)
             {
-                return "Only confirmed appointments can be cancelled.";
+                return "Only confirmed appointments can be cancelled."; // Отменена или завершена
             }
 
-            if (StartTime <= now)
+            if (StartTime <= now) // Началась или прошла
             {
                 return "Past appointments cannot be cancelled.";
             }
@@ -34,12 +34,12 @@ namespace AppointMe.Api.Models
         // null = отметили, иначе причина отказа
         public string? Complete(DateTime now)
         {
-            if (Status != AppointmentStatus.Confirmed)
+            if (Status != AppointmentStatus.Confirmed) // Не подтверждена?
             {
                 return "Only confirmed appointments can be completed.";
             }
 
-            if (EndTime > now)
+            if (EndTime > now) // Не закончился?
             {
                 return "Appointment has not ended yet.";
             }
