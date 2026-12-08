@@ -6,6 +6,7 @@
     <Project Path="src/AppointMe.Api/AppointMe.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppointMe.IntegrationTests/AppointMe.IntegrationTests.csproj" />
     <Project Path="tests/AppointMe.UnitTests/AppointMe.UnitTests.csproj" />
   </Folder>
 </Solution>
