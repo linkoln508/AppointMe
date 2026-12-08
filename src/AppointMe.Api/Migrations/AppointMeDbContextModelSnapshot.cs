@@ -163,6 +163,15 @@ namespace AppointMe.Api.Migrations
                     b.HasKey("Id")
                         .HasName("pk_appointments");
 
+                    b.HasIndex("BusinessId")
+                        .HasDatabaseName("ix_appointments_business_id");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_appointments_customer_id");
+
+                    b.HasIndex("ServiceId")
+                        .HasDatabaseName("ix_appointments_service_id");
+
                     b.ToTable("appointments", (string)null);
                 });
 
@@ -619,6 +628,30 @@ namespace AppointMe.Api.Migrations
                         .HasName("pk_user_tokens");
 
                     b.ToTable("user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("AppointMe.Api.Models.Appointment", b =>
+                {
+                    b.HasOne("AppointMe.Api.Models.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_businesses_business_id");
+
+                    b.HasOne("AppointMe.Api.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_users_customer_id");
+
+                    b.HasOne("AppointMe.Api.Models.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_services_service_id");
                 });
 
             modelBuilder.Entity("AppointMe.Api.Models.Business", b =>
