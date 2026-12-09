@@ -17,6 +17,8 @@ public class AppointMeDbContext : IdentityDbContext<ApplicationUser, IdentityRol
 
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
+    public DbSet<BusinessDay> BusinessDays => Set<BusinessDay>();
+
     // EF Core вызывает когда строит модель базы
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {   

@@ -242,6 +242,32 @@ namespace AppointMe.Api.Migrations
                     b.ToTable("businesses", (string)null);
                 });
 
+            modelBuilder.Entity("AppointMe.Api.Models.BusinessDay", b =>
+                {
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("business_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("AppointmentsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("appointments_count");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("BusinessId", "Date")
+                        .HasName("pk_business_days");
+
+                    b.ToTable("business_days", (string)null);
+                });
+
             modelBuilder.Entity("AppointMe.Api.Models.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -668,6 +694,16 @@ namespace AppointMe.Api.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_businesses_users_owner_id");
+                });
+
+            modelBuilder.Entity("AppointMe.Api.Models.BusinessDay", b =>
+                {
+                    b.HasOne("AppointMe.Api.Models.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_business_days_businesses_business_id");
                 });
 
             modelBuilder.Entity("AppointMe.Api.Models.Service", b =>
