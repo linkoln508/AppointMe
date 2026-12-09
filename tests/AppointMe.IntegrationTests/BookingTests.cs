@@ -34,11 +34,10 @@ public class BookingTests
         second.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
-    // 20 клиентов на одно время
-    [Fact(Skip = "W03-T08: double booking is not fixed yet")]
+    [Fact]
     public async Task Book_SameSlotInParallel_OnlyOneSucceeds()
     {
-        // Место для записи и 20 клиентов
+        // Место для записи и 50 клиентов
         var target = await TestData.CreateBusinessWithServiceAsync(_factory);
         var customers = new List<HttpClient>();
         for (int i = 0; i < 50; i++)
@@ -50,7 +49,6 @@ public class BookingTests
         var requests = customers.Select(c => c.PostAsJsonAsync("/api/appointments", body));
         var responses = await Task.WhenAll(requests);
 
-        // Проверка
         responses.Count(r => r.StatusCode == HttpStatusCode.Created).Should().Be(1);
         responses.Count(r => r.StatusCode == HttpStatusCode.Conflict).Should().Be(49);
 

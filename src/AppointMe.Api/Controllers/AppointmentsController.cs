@@ -7,6 +7,8 @@ using AppointMe.Api.Models.Appointments;
 using AppointMe.Api.Models.Schedule;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace AppointMe.Api.Controllers;
 
@@ -55,6 +57,7 @@ public class AppointmentsController : ControllerBase
 
         // Расписание на этот день недели (нет строки-выходной)
         var date = DateOnly.FromDateTime(startTime);
+        var businessDay = await _appointments.GetOrAddDayAsync(request.BusinessId, date);
         var week = await _workingHours.GetByBusinessIdAsync(request.BusinessId);
         var day = WorkingDayDto.ForDay(week, date.DayOfWeek);
 
@@ -81,7 +84,22 @@ public class AppointmentsController : ControllerBase
             CreatedAt = DateTime.Now
         };
 
-        var id = await _appointments.CreateAsync(appointment);
+        businessDay.AppointmentsCount++;
+        Guid id;
+        try
+        {
+            id = await _appointments.CreateAsync(appointment);
+        }
+        // Изменили день раньше нас
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict("Slot is no longer available, please choose another time");
+        }
+        // Двое одновременно его создавали
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Conflict("Slot is no longer available, please choose another time");
+        }
 
         var response = new AppointmentResponse
         {
@@ -102,6 +120,7 @@ public class AppointmentsController : ControllerBase
     [HttpPost("{id:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid id)
     {
+        
         var appointment = await _appointments.GetByIdAsync(id);
         if (appointment == null)
         {
@@ -125,13 +144,26 @@ public class AppointmentsController : ControllerBase
             }
         }
 
+        var date = DateOnly.FromDateTime(appointment.StartTime);
+        var businessDay = await _appointments.GetOrAddDayAsync(appointment.BusinessId, date);
+
         var error = appointment.Cancel(DateTime.Now);
         if (error != null)
         {
             return Conflict(error);
         }
+        businessDay.AppointmentsCount--;
 
-        await _appointments.SaveAsync();
+        try
+        {
+            await _appointments.SaveAsync();
+        }
+        // Изменили день раньше нас
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict("The day was changed, please try again");
+        }
+
         return NoContent();
     }
 

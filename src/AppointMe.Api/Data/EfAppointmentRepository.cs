@@ -114,4 +114,21 @@ public class EfAppointmentRepository : IAppointmentRepository
             Status = x.a.Status.ToString()
         }).ToList();
     }
+
+    public async Task<BusinessDay> GetOrAddDayAsync(Guid businessId, DateOnly date)
+    {
+        var day = await _db.BusinessDays.FirstOrDefaultAsync(bd => bd.BusinessId == businessId && bd.Date == date);
+
+        if (day == null)
+        {
+            day = new BusinessDay
+            {
+                BusinessId = businessId,
+                Date = date
+            };
+            _db.BusinessDays.Add(day);
+        }
+
+        return day;
+    }
 }
