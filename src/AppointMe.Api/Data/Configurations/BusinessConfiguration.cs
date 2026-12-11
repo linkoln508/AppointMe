@@ -26,9 +26,7 @@ public class BusinessConfiguration : IEntityTypeConfiguration<Business>
             .HasColumnType("timestamp without time zone")
             .HasDefaultValueSql("now()");
 
-        builder.Ignore(b => b.CategoryName);
-
-        builder.HasOne<Category>()
+        builder.HasOne(b => b.Category)
             .WithMany()
             .HasForeignKey(b => b.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);

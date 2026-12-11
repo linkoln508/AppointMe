@@ -6,6 +6,7 @@ using AppointMe.Api.Auth;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AppointMe.Api.Models.Schedule;
+using AppointMe.Api.Models.Businesses;
 
 namespace AppointMe.Api.Controllers
 {
@@ -29,6 +30,7 @@ namespace AppointMe.Api.Controllers
 
         [AllowAnonymous]
         [HttpGet]
+        [ProducesResponseType<List<BusinessResponse>>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll()
         {
             var businesses = await _businesses.GetAllAsync();
@@ -38,6 +40,7 @@ namespace AppointMe.Api.Controllers
 
         [AllowAnonymous]
         [HttpGet("{id:guid}")]
+        [ProducesResponseType<BusinessDetailsResponse>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetById(Guid id)
         {
             var business = await _businesses.GetByIdWithServicesAsync(id);
@@ -47,23 +50,32 @@ namespace AppointMe.Api.Controllers
 
         [Authorize(Roles = Roles.BusinessOwner)]
         [HttpPost]
-        public async Task<IActionResult> Create(Business business)
+        [ProducesResponseType<BusinessDetailsResponse>(StatusCodes.Status201Created)]
+        public async Task<IActionResult> Create(CreateBusinessRequest request)
         {
-
-            if (await _categories.GetByIdAsync(business.CategoryId) == null)
+            if (await _categories.GetByIdAsync(request.CategoryId) == null)
             {
-                return BadRequest($"Category {business.CategoryId} does not exist.");
+                return BadRequest($"Category {request.CategoryId} does not exist.");
             }
 
-            business.OwnerId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
+            // только разрешённые поля
+            var business = new Business
+            {
+                CategoryId = request.CategoryId,
+                Name = request.Name,
+                Description = request.Description,
+                City = request.City,
+                Address = request.Address,
+                Phone = request.Phone,
+                OwnerId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!)
+            };
 
             var newId = await _businesses.CreateAsync(business);
-            
-            var rows = DefaultWorkingHours.For(newId);
 
+            var rows = DefaultWorkingHours.For(newId);
             await _workingHours.ReplaceWeekAsync(newId, rows);
 
-            var created = await _businesses.GetByIdAsync(newId);
+            var created = await _businesses.GetByIdWithServicesAsync(newId);
 
             return CreatedAtAction(nameof(GetById), new { id = newId }, created);
         }
@@ -71,8 +83,9 @@ namespace AppointMe.Api.Controllers
 
         [Authorize(Roles = Roles.BusinessOwnerOrAdmin)]
         [HttpPut("{id:guid}")]
-        public async Task<IActionResult> Update(Guid id, Business business)
+        public async Task<IActionResult> Update(Guid id, UpdateBusinessRequest request)
         {
+            // бизнес ?
             var existingBusiness = await _businesses.GetByIdAsync(id);
 
             if (existingBusiness == null)
@@ -80,6 +93,7 @@ namespace AppointMe.Api.Controllers
                 return NotFound();
             }
 
+            // твой бизнес\ты админ)?
             var result = await _authorization.AuthorizeAsync(User, existingBusiness, "BusinessOwnerOfResource");
 
             if (!result.Succeeded)
@@ -87,16 +101,26 @@ namespace AppointMe.Api.Controllers
                 return Forbid();
             }
 
-            if (await _categories.GetByIdAsync(business.CategoryId) == null)
+            // категория есть?
+            if (await _categories.GetByIdAsync(request.CategoryId) == null)
             {
-                return BadRequest($"Category {business.CategoryId} does not exist.");
+                return BadRequest($"Category {request.CategoryId} does not exist.");
             }
 
-            business.Id = id;
+            var business = new Business
+            {
+                Id = id,   // id из адреса
+                CategoryId = request.CategoryId,
+                Name = request.Name,
+                Description = request.Description,
+                City = request.City,
+                Address = request.Address,
+                Phone = request.Phone
+            };
+
             var updated = await _businesses.UpdateAsync(business);
             return updated ? NoContent() : NotFound();
         }
-
 
         [Authorize(Roles = Roles.BusinessOwnerOrAdmin)]
         [HttpDelete("{id:guid}")]

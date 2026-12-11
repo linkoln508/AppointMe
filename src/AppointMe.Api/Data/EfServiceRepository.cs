@@ -1,4 +1,7 @@
 ﻿using AppointMe.Api.Models;
+using AppointMe.Api.Models.Services;
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -7,21 +10,25 @@ namespace AppointMe.Api.Data;
 public class EfServiceRepository : IServiceRepository
 {
     private readonly AppointMeDbContext _db;
+    private readonly IMapper _mapper;
 
-    public EfServiceRepository(AppointMeDbContext db)
+    public EfServiceRepository(AppointMeDbContext db, IMapper mapper)
     {
         _db = db;
+        _mapper = mapper;
     }
 
-    public async Task<IEnumerable<Service>> GetAllByBusinessAsync(Guid businessId)
+    // список услуг бизнеса - сразу конверты
+    public async Task<List<ServiceResponse>> GetAllByBusinessAsync(Guid businessId)
     {
         return await _db.Services
-            .AsNoTracking()
             .Where(s => s.BusinessId == businessId)
             .OrderBy(s => s.Name)
+            .ProjectTo<ServiceResponse>(_mapper.ConfigurationProvider)
             .ToListAsync();
     }
 
+    // одна услуга, для проверок
     public async Task<Service?> GetByIdAsync(Guid businessId, Guid serviceId)
     {
         return await _db.Services

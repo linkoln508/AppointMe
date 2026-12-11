@@ -1,8 +1,9 @@
 ﻿using AppointMe.Api.Auth;
 using AppointMe.Api.Data;
 using AppointMe.Api.Models;
+using AppointMe.Api.Models.Services;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AppointMe.Api.Controllers
@@ -14,19 +15,22 @@ namespace AppointMe.Api.Controllers
         private readonly IServiceRepository _services;
         private readonly IBusinessRepository _businesses;
         private readonly IAuthorizationService _authorization;
+        private readonly IMapper _mapper;   // для Map в конверт
 
-        public ServicesController(IServiceRepository services, IBusinessRepository businesses, IAuthorizationService authorization)
+        public ServicesController(IServiceRepository services, IBusinessRepository businesses, IAuthorizationService authorization, IMapper mapper)
         {
             _services = services;
             _businesses = businesses;
             _authorization = authorization;
+            _mapper = mapper;
         }
 
         [AllowAnonymous]
         [HttpGet]
+        [ProducesResponseType<List<ServiceResponse>>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll(Guid businessId)
         {
-            if(await _businesses.GetByIdAsync(businessId) == null)
+            if (await _businesses.GetByIdAsync(businessId) == null)
             {
                 return NotFound();
             }
@@ -35,18 +39,27 @@ namespace AppointMe.Api.Controllers
 
             return Ok(services);
         }
-        
+
         [AllowAnonymous]
         [HttpGet("{serviceId:guid}")]
+        [ProducesResponseType<ServiceResponse>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetById(Guid businessId, Guid serviceId)
         {
             var service = await _services.GetByIdAsync(businessId, serviceId);
-            return service == null ? NotFound() : Ok(service);
+
+            if (service == null)
+            {
+                return NotFound();
+            }
+
+            // сущность = конверт в памяти
+            return Ok(_mapper.Map<ServiceResponse>(service));
         }
 
         [Authorize(Roles = Roles.BusinessOwnerOrAdmin)]
         [HttpPost]
-        public async Task<IActionResult> Create(Guid businessId, Service service)
+        [ProducesResponseType<ServiceResponse>(StatusCodes.Status201Created)]
+        public async Task<IActionResult> Create(Guid businessId, CreateServiceRequest request)
         {
             var business = await _businesses.GetByIdAsync(businessId);
 
@@ -62,22 +75,29 @@ namespace AppointMe.Api.Controllers
                 return Forbid();
             }
 
-            if (service.DurationMinutes % 5 != 0)
+            if (request.DurationMinutes % 5 != 0)
             {
                 return BadRequest("Duration must be a multiple of 5 minutes.");
             }
 
-            service.BusinessId = businessId;
+            var service = new Service
+            {
+                BusinessId = businessId,
+                Name = request.Name,
+                Description = request.Description,
+                Price = request.Price,
+                DurationMinutes = request.DurationMinutes
+            };
 
             var newId = await _services.CreateAsync(service);
             var created = await _services.GetByIdAsync(businessId, newId);
 
-            return CreatedAtAction(nameof(GetById), new { businessId, serviceId = newId }, created);
+            return CreatedAtAction(nameof(GetById), new { businessId, serviceId = newId }, _mapper.Map<ServiceResponse>(created));
         }
 
         [Authorize(Roles = Roles.BusinessOwnerOrAdmin)]
         [HttpPut("{serviceId:guid}")]
-        public async Task<IActionResult> Update(Guid businessId, Guid serviceId, Service service)
+        public async Task<IActionResult> Update(Guid businessId, Guid serviceId, UpdateServiceRequest request)
         {
             var business = await _businesses.GetByIdAsync(businessId);
 
@@ -93,13 +113,21 @@ namespace AppointMe.Api.Controllers
                 return Forbid();
             }
 
-            if (service.DurationMinutes % 5 != 0)
+            if (request.DurationMinutes % 5 != 0)
             {
                 return BadRequest("Duration must be a multiple of 5 minutes.");
             }
 
-            service.Id = serviceId;
-            service.BusinessId = businessId;
+            var service = new Service
+            {
+                Id = serviceId,
+                BusinessId = businessId,
+                Name = request.Name,
+                Description = request.Description,
+                Price = request.Price,
+                DurationMinutes = request.DurationMinutes,
+                IsActive = request.IsActive
+            };
 
             var updated = await _services.UpdateAsync(service);
             return updated ? NoContent() : NotFound();
