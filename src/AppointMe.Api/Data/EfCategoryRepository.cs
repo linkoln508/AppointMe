@@ -1,23 +1,27 @@
 ﻿using AppointMe.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using AppointMe.Api.Models.Categories;
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 
 namespace AppointMe.Api.Data;
 public class EfCategoryRepository : ICategoryRepository
 {
     private readonly AppointMeDbContext _db;
+    private readonly IMapper _mapper;
 
-    // DbContext даст DI
-    public EfCategoryRepository(AppointMeDbContext db)
+    public EfCategoryRepository(AppointMeDbContext db, IMapper mapper)
     {
         _db = db;
+        _mapper = mapper;
     }
 
-    public async Task<IEnumerable<Category>> GetAllAsync()
+    public async Task<List<CategoryResponse>> GetAllAsync()
     {
         return await _db.Categories
-            .AsNoTracking()
             .OrderBy(c => c.Name)
+            .ProjectTo<CategoryResponse>(_mapper.ConfigurationProvider)
             .ToListAsync();
     }
 

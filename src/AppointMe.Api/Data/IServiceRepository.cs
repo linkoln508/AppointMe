@@ -1,10 +1,11 @@
 ﻿using AppointMe.Api.Models;
+using AppointMe.Api.Models.Services;
 
 namespace AppointMe.Api.Data
 {
     public interface IServiceRepository
     {
-        Task<IEnumerable<Service>> GetAllByBusinessAsync(Guid businessId);
+        Task<List<ServiceResponse>> GetAllByBusinessAsync(Guid businessId);
 
         Task<Service?> GetByIdAsync(Guid businessId, Guid serviceId);
 

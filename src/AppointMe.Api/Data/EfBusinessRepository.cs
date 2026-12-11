@@ -2,86 +2,54 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using AppointMe.Api.Models.Admin;
+using AutoMapper;
+using AppointMe.Api.Models.Businesses;
+using AutoMapper.QueryableExtensions;
 
 namespace AppointMe.Api.Data;
 
 public class EfBusinessRepository : IBusinessRepository
 {
     private readonly AppointMeDbContext _db;
+    private readonly IMapper _mapper;
 
-    public EfBusinessRepository(AppointMeDbContext db)
+    public EfBusinessRepository(AppointMeDbContext db, IMapper mapper)
     {
         _db = db;
+        _mapper = mapper;
     }
 
-    private IQueryable<Business> BusinessesWithCategoryName()
+    public async Task<List<BusinessResponse>> GetAllAsync()
     {
-        return _db.Businesses
-            .AsNoTracking()
-            .Join(_db.Categories,
-                b => b.CategoryId,
-                c => c.Id,
-                (b, c) => new Business
-                {
-                    Id = b.Id,
-                    OwnerId = b.OwnerId,
-                    CategoryId = b.CategoryId,
-                    CategoryName = c.Name,
-                    Name = b.Name,
-                    Description = b.Description,
-                    City = b.City,
-                    Address = b.Address,
-                    Phone = b.Phone,
-                    IsActive = b.IsActive,
-                    CreatedAt = b.CreatedAt
-                });
-    }
-
-    public async Task<IEnumerable<Business>> GetAllAsync()
-    {
-        return await BusinessesWithCategoryName()
+        return await _db.Businesses
             .Where(b => b.IsActive)
             .OrderBy(b => b.Name)
+            .ProjectTo<BusinessResponse>(_mapper.ConfigurationProvider)
             .ToListAsync();
     }
 
     public async Task<Business?> GetByIdAsync(Guid id)
     {
-        return await BusinessesWithCategoryName()
+        return await _db.Businesses
+            .AsNoTracking()
             .FirstOrDefaultAsync(b => b.Id == id);
     }
-    public async Task<IEnumerable<Business>> GetByOwnerAsync(Guid ownerId)
+    public async Task<List<BusinessResponse>> GetByOwnerAsync(Guid ownerId)
     {
-        return await BusinessesWithCategoryName()
+        return await _db.Businesses
             .Where(b => b.OwnerId == ownerId)
             .OrderBy(b => b.Name)
+            .ProjectTo<BusinessResponse>(_mapper.ConfigurationProvider)
             .ToListAsync();
     }
 
-    // репозиторий бизнесов
-    public async Task<Business?> GetByIdWithServicesAsync(Guid id)
+    // Бизнеса с услугами
+    public async Task<BusinessDetailsResponse?> GetByIdWithServicesAsync(Guid id)
     {
         return await _db.Businesses
-            .AsNoTracking()
-            .Join(_db.Categories,
-                b => b.CategoryId,
-                c => c.Id,
-                (b, c) => new Business
-                {
-                    Id = b.Id,
-                    OwnerId = b.OwnerId,
-                    CategoryId = b.CategoryId,
-                    CategoryName = c.Name,
-                    Name = b.Name,
-                    Description = b.Description,
-                    City = b.City,
-                    Address = b.Address,
-                    Phone = b.Phone,
-                    IsActive = b.IsActive,
-                    CreatedAt = b.CreatedAt,
-                    Services = b.Services.Where(s => s.IsActive).OrderBy(s => s.Name).ToList()
-                })
-            .FirstOrDefaultAsync(b => b.Id == id);
+            .Where(b => b.Id == id)
+            .ProjectTo<BusinessDetailsResponse>(_mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<Guid> CreateAsync(Business business)
@@ -105,7 +73,6 @@ public class EfBusinessRepository : IBusinessRepository
         existing.City = business.City;
         existing.Address = business.Address;
         existing.Phone = business.Phone;
-        existing.IsActive = business.IsActive;
         await SaveAsync();
         return true;
     }

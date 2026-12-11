@@ -10,8 +10,8 @@ namespace AppointMe.Api.Models
 
         public int CategoryId { get; set; }
 
-        // Заполняется только при чтении (через JOIN), клиент его не присылает.
-        public string? CategoryName { get; set; }
+        // ссылка на категорию (для JOIN)
+        public Category? Category { get; set; }
 
         public List<Service> Services { get; set; } = new List<Service>();
 

@@ -1,8 +1,10 @@
-﻿using AppointMe.Api.Data;
+﻿using AppointMe.Api.Auth;
+using AppointMe.Api.Data;
 using AppointMe.Api.Models;
+using AppointMe.Api.Models.Categories;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using AppointMe.Api.Auth;
 using Npgsql;
 
 namespace AppointMe.Api.Controllers
@@ -12,14 +14,17 @@ namespace AppointMe.Api.Controllers
     public class CategoriesController : ControllerBase
     {
         private readonly ICategoryRepository _repository;
+        private readonly IMapper _mapper;
 
-        public CategoriesController(ICategoryRepository repository)
+        public CategoriesController(ICategoryRepository repository, IMapper mapper)
         {
             _repository = repository;
+            _mapper = mapper;
         }
 
         [AllowAnonymous]
         [HttpGet]
+        [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll()
         {
             var categories = await _repository.GetAllAsync();
@@ -28,6 +33,7 @@ namespace AppointMe.Api.Controllers
 
         [AllowAnonymous]
         [HttpGet("{id:int}")]
+        [ProducesResponseType<CategoryResponse>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetById(int id)
         {
             var category = await _repository.GetByIdAsync(id);
@@ -36,33 +42,43 @@ namespace AppointMe.Api.Controllers
             {
                 return NotFound();
             }
-            return Ok(category);
+
+            return Ok(_mapper.Map<CategoryResponse>(category));
         }
 
         [Authorize(Roles = Roles.Admin)]
         [HttpPost]
-        public async Task<IActionResult> Create(Category category)
+        [ProducesResponseType<CategoryResponse>(StatusCodes.Status201Created)]
+        public async Task<IActionResult> Create(CreateCategoryRequest request)
         {
+            var category = new Category
+            {
+                Name = request.Name,
+                Slug = request.Slug
+            };
+
             try
             {
                 var newId = await _repository.CreateAsync(category);
-                category.Id = newId;
 
-                // 201
-                return CreatedAtAction(nameof(GetById), new { id = newId }, category);
+                return CreatedAtAction(nameof(GetById), new { id = newId }, _mapper.Map<CategoryResponse>(category));
             }
             catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
             {
-                return Conflict($"Category with slug '{category.Slug}' already exists.");
+                return Conflict($"Category with slug '{request.Slug}' already exists.");
             }
         }
 
         [Authorize(Roles = Roles.Admin)]
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, Category category)
+        public async Task<IActionResult> Update(int id, UpdateCategoryRequest request)
         {
-            // id из адреса главнее, чем id в теле запроса
-            category.Id = id;
+            var category = new Category
+            {
+                Id = id,
+                Name = request.Name,
+                Slug = request.Slug
+            };
 
             var updated = await _repository.UpdateAsync(category);
 

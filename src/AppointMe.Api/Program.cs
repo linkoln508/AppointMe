@@ -96,6 +96,8 @@ builder.Services.AddAuthorizationBuilder()
     {
         policy.Requirements.Add(new BusinessOwnerRequirement());
     });
+    
+builder.Services.AddAutoMapper(typeof(Program));
 
 builder.Services.AddScoped<ICategoryRepository, EfCategoryRepository>();
 
@@ -110,6 +112,7 @@ builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IWorkingHoursRepository, EfWorkingHoursRepository>();
 
 builder.Services.AddScoped<IAppointmentRepository, EfAppointmentRepository>();
+
 
 builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>

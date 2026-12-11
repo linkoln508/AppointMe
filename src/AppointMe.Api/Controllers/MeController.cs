@@ -1,5 +1,6 @@
 ﻿using AppointMe.Api.Auth;
 using AppointMe.Api.Data;
+using AppointMe.Api.Models.Businesses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ namespace AppointMe.Api.Controllers
 
         [Authorize(Roles = Roles.BusinessOwner)]
         [HttpGet("businesses")]
+        [ProducesResponseType<List<BusinessResponse>>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetMyBusinesses()
         {
             var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
