@@ -1,6 +1,7 @@
 using AppointMe.Api.Auth;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Admin;
+using AppointMe.Api.Models.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -26,15 +27,19 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("users")]
-    public async Task<IActionResult> GetUsers()
+    [ProducesResponseType<PagedResult<AdminUserResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUsers([FromQuery] PageRequest request)
     {
+        // страница пользователей
         var users = await _userManager.Users
             .OrderBy(u => u.Email)
-            .ToListAsync();
+            .ThenBy(u => u.Id)
+            .ToPagedResultAsync(request.Page, request.PageSize);
 
         var result = new List<AdminUserResponse>();
 
-        foreach (var user in users)
+        // роли только для пользователей
+        foreach (var user in users.Items)
         {
             var roles = await _userManager.GetRolesAsync(user);
 
@@ -48,7 +53,13 @@ public class AdminController : ControllerBase
             });
         }
 
-        return Ok(result);
+        return Ok(new PagedResult<AdminUserResponse>
+        {
+            Items = result,
+            Page = users.Page,
+            PageSize = users.PageSize,
+            TotalCount = users.TotalCount
+        });
     }
 
     [HttpPost("users/{id:guid}/block")]
@@ -89,9 +100,10 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("businesses")]
-    public async Task<IActionResult> GetBusinesses()
+    [ProducesResponseType<PagedResult<AdminBusinessResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetBusinesses([FromQuery] PageRequest request)
     {
-        return Ok(await _businesses.GetAllForAdminAsync());
+        return Ok(await _businesses.GetAllForAdminAsync(request.Page, request.PageSize));
     }
 
     [HttpPost("businesses/{id:guid}/deactivate")]

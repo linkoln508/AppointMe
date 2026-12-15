@@ -221,3 +221,37 @@ For `500` the real message is shown only in Development, outside of it the clien
 `traceId` is the id of the request, with it you can find the error in the logs. Validation errors (`400`) have it too.
 
 Simple input checks (like "date is required" in slots) still return `400` from the controller, but with `Problem(...)`, so the format is the same.
+
+## Pagination
+
+Lists that can grow are returned page by page:
+
+- `GET /api/businesses?page=1&pageSize=20` (also `&categoryId=3` to filter by category)
+- `GET /api/admin/users`, `GET /api/admin/businesses`
+- `GET /api/me/appointments`
+
+The response looks like this:
+
+```json
+{
+  "items": [ ... ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 37,
+  "totalPages": 2
+}
+```
+
+Defaults are `page=1`, `pageSize=20`. `page` must be at least 1 and `pageSize` from 1 to 100, otherwise `400` (`PageRequestValidator`).
+
+The paging is done in the database, not in memory. `ToPagedResultAsync` (an extension method for `IQueryable`) runs two SQL queries: `COUNT(*)` for the total and `LIMIT / OFFSET` for one page. You can see it in the API console, EF logs the SQL in Development.
+
+### Why the order must be stable
+
+Every list is sorted by something plus `Id` (for example `ORDER BY name, id`). If two rows have the same name, the database doesn't promise in which order it returns them, and the order can change between two requests. Then the same business can show up on page 1 and page 2, and another one is never shown. `Id` is unique, so with it the order is always the same.
+
+### Offset vs keyset
+
+Offset is simple, but it gets slow on big tables: for `OFFSET 100000` the database still has to go through 100000 rows and throw them away. Also if someone adds a row while you are paging, the items move and you can see one twice.
+
+Keyset (cursor) pagination says "give me the next 20 after this last item" (`WHERE (name, id) > (@lastName, @lastId) LIMIT 20`). It uses the index and is fast on any page, but you can't jump to page 50 directly, only go next/prev. For our small lists offset is fine.

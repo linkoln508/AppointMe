@@ -1,6 +1,8 @@
 ﻿using AppointMe.Api.Auth;
 using AppointMe.Api.Data;
+using AppointMe.Api.Models.Appointments;
 using AppointMe.Api.Models.Businesses;
+using AppointMe.Api.Models.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +37,8 @@ namespace AppointMe.Api.Controllers
         }
         [Authorize(Roles = Roles.Customer)]
         [HttpGet("appointments")]
-        public async Task<IActionResult> GetMyAppointments([FromQuery] string scope = "upcoming")
+        [ProducesResponseType<PagedResult<AppointmentResponse>>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetMyAppointments([FromQuery] PageRequest request, [FromQuery] string scope = "upcoming")
         {
             if (scope != "upcoming" && scope != "past")
             {
@@ -44,7 +47,7 @@ namespace AppointMe.Api.Controllers
 
             var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
 
-            var list = await _appointments.GetForCustomerAsync(userId, scope == "upcoming", DateTime.Now);
+            var list = await _appointments.GetForCustomerAsync(userId, scope == "upcoming", DateTime.Now, request.Page, request.PageSize);
             return Ok(list);
         }
     }

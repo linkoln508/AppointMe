@@ -1,3 +1,4 @@
+using AppointMe.Api.Models.Common;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Appointments;
 using AppointMe.Api.Models.Schedule;
@@ -54,8 +55,7 @@ public class EfAppointmentRepository : IAppointmentRepository
         await _db.SaveChangesAsync();
     }
 
-    // Мои записи. upcoming — будущие по возрастанию, иначе прошедшие по убыванию
-    public async Task<List<AppointmentResponse>> GetForCustomerAsync(Guid customerId, bool upcoming, DateTime now)
+    public async Task<PagedResult<AppointmentResponse>> GetForCustomerAsync(Guid customerId, bool upcoming, DateTime now, int page, int pageSize)
     {
         var query =
             from a in _db.Appointments
@@ -65,12 +65,12 @@ public class EfAppointmentRepository : IAppointmentRepository
             select new { a, BusinessName = b.Name, ServiceName = s.Name, s.Price };
 
         query = upcoming
-            ? query.Where(x => x.a.StartTime >= now).OrderBy(x => x.a.StartTime)
-            : query.Where(x => x.a.StartTime < now).OrderByDescending(x => x.a.StartTime);
+            ? query.Where(x => x.a.StartTime >= now).OrderBy(x => x.a.StartTime).ThenBy(x => x.a.Id)
+            : query.Where(x => x.a.StartTime < now).OrderByDescending(x => x.a.StartTime).ThenBy(x => x.a.Id);
 
-        var rows = await query.AsNoTracking().ToListAsync();
+        var rows = await query.AsNoTracking().ToPagedResultAsync(page, pageSize);
 
-        return rows.Select(x => new AppointmentResponse
+        var items = rows.Items.Select(x => new AppointmentResponse
         {
             Id = x.a.Id,
             BusinessId = x.a.BusinessId,
@@ -82,6 +82,14 @@ public class EfAppointmentRepository : IAppointmentRepository
             EndTime = x.a.EndTime,
             Status = x.a.Status.ToString()
         }).ToList();
+
+        return new PagedResult<AppointmentResponse>
+        {
+            Items = items,
+            Page = rows.Page,
+            PageSize = rows.PageSize,
+            TotalCount = rows.TotalCount
+        };
     }
 
     // расписание дня бизнеса с клиентами, по времени

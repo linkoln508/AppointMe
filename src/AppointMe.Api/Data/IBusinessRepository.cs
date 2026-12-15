@@ -1,4 +1,5 @@
-﻿using AppointMe.Api.Models;
+﻿using AppointMe.Api.Models.Common;
+using AppointMe.Api.Models;
 using AppointMe.Api.Models.Admin;
 using AppointMe.Api.Models.Businesses;
 
@@ -6,7 +7,7 @@ namespace AppointMe.Api.Data
 {
     public interface IBusinessRepository
     {
-        Task<List<BusinessResponse>> GetAllAsync();
+        Task<PagedResult<BusinessResponse>> GetAllAsync(int page, int pageSize, int? categoryId);
 
         Task<Business?> GetByIdAsync(Guid id);
 
@@ -20,7 +21,7 @@ namespace AppointMe.Api.Data
 
         Task<BusinessDetailsResponse?> GetByIdWithServicesAsync(Guid id);
 
-        Task<List<AdminBusinessResponse>> GetAllForAdminAsync();
+        Task<PagedResult<AdminBusinessResponse>> GetAllForAdminAsync(int page, int pageSize);
 
         Task<bool> SetActiveAsync(Guid id, bool isActive);
     }
