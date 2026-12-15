@@ -5,7 +5,6 @@ using AppointMe.Api.Models.Categories;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Npgsql;
 
 namespace AppointMe.Api.Controllers
 {
@@ -57,16 +56,10 @@ namespace AppointMe.Api.Controllers
                 Slug = request.Slug
             };
 
-            try
-            {
-                var newId = await _repository.CreateAsync(category);
+            // такой slug уже есть -> 409 в GlobalExceptionHandler
+            var newId = await _repository.CreateAsync(category);
 
-                return CreatedAtAction(nameof(GetById), new { id = newId }, _mapper.Map<CategoryResponse>(category));
-            }
-            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                return Conflict($"Category with slug '{request.Slug}' already exists.");
-            }
+            return CreatedAtAction(nameof(GetById), new { id = newId }, _mapper.Map<CategoryResponse>(category));
         }
 
         [Authorize(Roles = Roles.Admin)]
@@ -89,16 +82,10 @@ namespace AppointMe.Api.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            try
-            {
-                var deleted = await _repository.DeleteAsync(id);
+            // категорию используют бизнесы -> 409 в GlobalExceptionHandler
+            var deleted = await _repository.DeleteAsync(id);
 
-                return deleted ? NoContent() : NotFound();
-            }
-            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-            {
-                return Conflict("Category is used by businesses and cannot be deleted.");
-            }
+            return deleted ? NoContent() : NotFound();
         }
     }
 }

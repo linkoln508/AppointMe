@@ -39,7 +39,7 @@ namespace AppointMe.Api.Controllers
         {
             if (scope != "upcoming" && scope != "past")
             {
-                return BadRequest("scope must be upcoming or past");
+                return Problem(detail: "scope must be upcoming or past", statusCode: StatusCodes.Status400BadRequest);
             }
 
             var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);

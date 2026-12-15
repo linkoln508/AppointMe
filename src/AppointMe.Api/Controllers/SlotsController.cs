@@ -30,17 +30,17 @@ public class SlotsController : ControllerBase
     {
         if (date == null)
         {
-            return BadRequest("date is required, e.g. ?date=2026-12-04");
+            return Problem(detail: "date is required, e.g. ?date=2026-12-04", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var today = DateOnly.FromDateTime(DateTime.Now);
         if (date < today)
         {
-            return BadRequest("date is in the past");
+            return Problem(detail: "date is in the past", statusCode: StatusCodes.Status400BadRequest);
         }
         if (date > today.AddDays(MaxDaysAhead))
         {
-            return BadRequest($"date can be at most {MaxDaysAhead} days ahead");
+            return Problem(detail: $"date can be at most {MaxDaysAhead} days ahead", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var business = await _businesses.GetByIdAsync(businessId);

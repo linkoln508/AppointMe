@@ -20,6 +20,10 @@ builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>
 // все валидаторы из проекта в DI
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
+// единый формат ошибок
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddOpenApi(options =>
 {
     // принимаем токен
@@ -41,6 +45,22 @@ builder.Services.AddOpenApi(options =>
         {
             [new OpenApiSecuritySchemeReference("Bearer", document)] = []
         });
+
+        return Task.CompletedTask;
+    });
+
+    // порядок разделов в Swagger
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        string[] order = ["Auth", "Admin", "Categories", "Businesses", "Services", "Appointments", "Me", "Slots", "WorkingHours", "Ping"];
+
+        var tags = new HashSet<OpenApiTag>();
+        foreach (var name in order)
+        {
+            tags.Add(new OpenApiTag { Name = name });
+        }
+
+        document.Tags = tags;
 
         return Task.CompletedTask;
     });
@@ -132,6 +152,9 @@ using (var scope = app.Services.CreateScope())
 {
     await AdminSeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
 }
+
+// ловит все ошибки, должен быть первым
+app.UseExceptionHandler();
 
 app.UseMiddleware<RequestTimingMiddleware>();
 

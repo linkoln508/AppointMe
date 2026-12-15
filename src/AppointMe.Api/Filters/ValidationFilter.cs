@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -35,10 +36,16 @@ public class ValidationFilter : IAsyncActionFilter
 
         if (errors.Count > 0)
         {
-            context.Result = new BadRequestObjectResult(new ValidationProblemDetails(errors)
+            var problem = new ValidationProblemDetails(errors)
             {
-                Title = "Дані заповнені з помилками."
-            });
+                Title = "Дані заповнені з помилками.",
+                Status = StatusCodes.Status400BadRequest
+            };
+
+            // traceId, как у остальных ошибок
+            problem.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+
+            context.Result = new BadRequestObjectResult(problem);
             return;
         }
 
