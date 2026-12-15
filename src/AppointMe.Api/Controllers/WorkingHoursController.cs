@@ -78,12 +78,6 @@ public class WorkingHoursController : ControllerBase
                 return Forbid();
             }
 
-        var error = WorkingWeekValidator.Validate(days);
-        if(error != null)
-        {
-            return BadRequest(error);
-        }
-
         var rows = days.Select(d => new WorkingHours
         {
             BusinessId = businessId,
