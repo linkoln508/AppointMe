@@ -1,5 +1,9 @@
-function getBusinesses() {
-  return $.getJSON(API_URL + "/api/businesses");
+function getBusinesses(page, pageSize, categoryId) {
+  let url = API_URL + "/api/businesses?page=" + page + "&pageSize=" + pageSize;
+  if (categoryId !== "all") {
+    url += "&categoryId=" + categoryId;
+  }
+  return $.getJSON(url);
 }
 
 function getCategories() {
@@ -28,8 +32,10 @@ function loginUser(data) {
   });
 }
 
+// пока без кнопок страниц: берём первые 100, отдаём только items
 function getAdminUsers() {
-  return $.getJSON(API_URL + "/api/admin/users");
+  return $.getJSON(API_URL + "/api/admin/users?page=1&pageSize=100")
+    .then(function (result) { return result.items; });
 }
 
 function blockUser(id) {
@@ -41,7 +47,8 @@ function unblockUser(id) {
 }
 
 function getAdminBusinesses() {
-  return $.getJSON(API_URL + "/api/admin/businesses");
+  return $.getJSON(API_URL + "/api/admin/businesses?page=1&pageSize=100")
+    .then(function (result) { return result.items; });
 }
 
 function deactivateBusiness(id) {
@@ -66,7 +73,8 @@ function createAppointment(data) {
 }
 
 function getMyAppointments(scope) {
-  return $.getJSON(API_URL + "/api/me/appointments?scope=" + scope);
+  return $.getJSON(API_URL + "/api/me/appointments?scope=" + scope + "&page=1&pageSize=100")
+    .then(function (result) { return result.items; });
 }
 
 function cancelAppointment(id) {

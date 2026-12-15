@@ -1,3 +1,4 @@
+using AppointMe.Api.Models.Common;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Appointments;
 using AppointMe.Api.Models.Schedule;
@@ -14,6 +15,6 @@ public interface IAppointmentRepository
 
     // Найти или подготовить новый
     Task<BusinessDay> GetOrAddDayAsync(Guid businessId, DateOnly date);
-    Task<List<AppointmentResponse>> GetForCustomerAsync(Guid customerId, bool upcoming, DateTime now);
+    Task<PagedResult<AppointmentResponse>> GetForCustomerAsync(Guid customerId, bool upcoming, DateTime now, int page, int pageSize);
     Task<List<BusinessAppointmentResponse>> GetForBusinessDayAsync(Guid businessId, DateOnly date);
 }

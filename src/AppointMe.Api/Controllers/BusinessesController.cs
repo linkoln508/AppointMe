@@ -8,6 +8,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AppointMe.Api.Models.Schedule;
 using AppointMe.Api.Models.Businesses;
+using AppointMe.Api.Models.Common;
 
 namespace AppointMe.Api.Controllers
 {
@@ -31,10 +32,11 @@ namespace AppointMe.Api.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        [ProducesResponseType<List<BusinessResponse>>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetAll()
+        [ProducesResponseType<PagedResult<BusinessResponse>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetAll([FromQuery] PageRequest request, [FromQuery] int? categoryId)
         {
-            var businesses = await _businesses.GetAllAsync();
+            var businesses = await _businesses.GetAllAsync(request.Page, request.PageSize, categoryId);
             return Ok(businesses);
         }
 

@@ -4,6 +4,7 @@ using Npgsql;
 using AppointMe.Api.Models.Admin;
 using AutoMapper;
 using AppointMe.Api.Models.Businesses;
+using AppointMe.Api.Models.Common;
 using AutoMapper.QueryableExtensions;
 
 namespace AppointMe.Api.Data;
@@ -19,13 +20,21 @@ public class EfBusinessRepository : IBusinessRepository
         _mapper = mapper;
     }
 
-    public async Task<List<BusinessResponse>> GetAllAsync()
+    public async Task<PagedResult<BusinessResponse>> GetAllAsync(int page, int pageSize, int? categoryId)
     {
-        return await _db.Businesses
-            .Where(b => b.IsActive)
+        var query = _db.Businesses.Where(b => b.IsActive);
+
+        // фильтр по категории, если передали
+        if (categoryId != null)
+        {
+            query = query.Where(b => b.CategoryId == categoryId);
+        }
+
+        return await query
             .OrderBy(b => b.Name)
+            .ThenBy(b => b.Id)
             .ProjectTo<BusinessResponse>(_mapper.ConfigurationProvider)
-            .ToListAsync();
+            .ToPagedResultAsync(page, pageSize);
     }
 
     public async Task<Business?> GetByIdAsync(Guid id)
@@ -101,14 +110,14 @@ public class EfBusinessRepository : IBusinessRepository
         }
     }
 
-        public async Task<List<AdminBusinessResponse>> GetAllForAdminAsync()
+        public async Task<PagedResult<AdminBusinessResponse>> GetAllForAdminAsync(int page, int pageSize)
     {
         var query =
             from b in _db.Businesses.AsNoTracking()
             join c in _db.Categories on b.CategoryId equals c.Id
             join u in _db.Users on b.OwnerId equals (Guid?)u.Id into owners
             from owner in owners.DefaultIfEmpty()
-            orderby b.Name
+            orderby b.Name, b.Id
             select new AdminBusinessResponse
             {
                 Id = b.Id,
@@ -119,7 +128,7 @@ public class EfBusinessRepository : IBusinessRepository
                 OwnerEmail = owner != null ? owner.Email : null
             };
 
-        return await query.ToListAsync();
+        return await query.ToPagedResultAsync(page, pageSize);
     }
 
     public async Task<bool> SetActiveAsync(Guid id, bool isActive)
