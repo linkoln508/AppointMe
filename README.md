@@ -153,8 +153,39 @@ Days are stored like .NET `DayOfWeek`: 0 = Sunday, 1 = Monday ... 6 = Saturday.
 - `PUT /api/businesses/{id}/working-hours` - only the owner (or admin). Sends the whole
   week (7 days) and it replaces the old one.
 
-Rules checked on PUT (`WorkingWeekValidator`): exactly 7 different days, closed day has no
-times, open < close, break is optional but if it's there it must be inside open hours.
+Rules checked on PUT: `WorkingWeekValidator` checks the week (exactly 7 days, no day twice)
+and runs `WorkingDayDtoValidator` for every day (closed day has no times, open < close,
+break is optional but if it's there it needs both ends and must be inside open hours).
 
 Default hours: when a new business is created (`BusinessesController.Create`) it gets
 Mon-Fri 09:00-17:00, Sat and Sun closed. The days are built in `DefaultWorkingHours.For()`.
+
+## Validation
+
+All request DTOs are checked with FluentValidation. Every DTO has its own validator class next to it (for example `CreateBusinessRequestValidator`), and the DTOs themselves have no `[Required]` / `[MaxLength]` attributes anymore.
+
+The validators run in `ValidationFilter` (an action filter), before the controller method. If something is wrong, the API returns `400` with all errors at once, in the `ValidationProblemDetails` format:
+
+```json
+{
+  "title": "Дані заповнені з помилками.",
+  "status": 400,
+  "errors": {
+    "Name": ["'Name' не може бути порожнім."],
+    "Phone": ["Телефон може містити лише цифри, пробіли та +."]
+  }
+}
+```
+
+I didn't use the automatic validation from `FluentValidation.AspNetCore`, because it's deprecated: it's sync only (async rules throw), works only with MVC and is hard to debug. A small own filter does the same job and is easy to read.
+
+### Input validation vs business rules
+
+These are two different things:
+
+- **Input validation** (FluentValidation) - is the data OK by itself? Name not empty, price > 0, duration is a multiple of 5, open time before close time. We don't need the database for this. Wrong input -> `400`.
+- **Business rules** (controllers / domain) - the data is OK, but it's not allowed right now. The slot is already taken, the category doesn't exist, the appointment is in the past and can't be cancelled. We need the database (or the current state) for this. -> `409` or `404`.
+
+So "10:00 is taken" is not a validation error, it's a conflict with what is already in the database.
+
+Note: FluentValidation shows its default messages in the language of the system, our own messages are set with `WithMessage`.

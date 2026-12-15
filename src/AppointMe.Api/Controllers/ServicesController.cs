@@ -75,11 +75,6 @@ namespace AppointMe.Api.Controllers
                 return Forbid();
             }
 
-            if (request.DurationMinutes % 5 != 0)
-            {
-                return BadRequest("Duration must be a multiple of 5 minutes.");
-            }
-
             var service = new Service
             {
                 BusinessId = businessId,
@@ -111,11 +106,6 @@ namespace AppointMe.Api.Controllers
             if (!result.Succeeded)
             {
                 return Forbid();
-            }
-
-            if (request.DurationMinutes % 5 != 0)
-            {
-                return BadRequest("Duration must be a multiple of 5 minutes.");
             }
 
             var service = new Service

@@ -9,10 +9,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using AppointMe.Api.Filters;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// фильтр валидации для всех контроллеров
+builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
+
+// все валидаторы из проекта в DI
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 builder.Services.AddOpenApi(options =>
 {
