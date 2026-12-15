@@ -58,7 +58,7 @@ public class AdminController : ControllerBase
 
         if (id == currentUserId)
         {
-            return BadRequest("Admin cannot block themself.");
+            return Problem(detail: "Admin cannot block themself.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var user = await _userManager.FindByIdAsync(id.ToString());

@@ -2,13 +2,12 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AppointMe.Api.Auth;
 using AppointMe.Api.Data;
+using AppointMe.Api.Exceptions;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Appointments;
 using AppointMe.Api.Models.Schedule;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace AppointMe.Api.Controllers;
 
@@ -46,13 +45,13 @@ public class AppointmentsController : ControllerBase
         var business = await _businesses.GetByIdAsync(request.BusinessId);
         if (business == null || !business.IsActive)
         {
-            return NotFound();
+            throw new NotFoundException("Business not found.");
         }
 
         var service = await _services.GetByIdAsync(request.BusinessId, request.ServiceId);
         if (service == null || !service.IsActive)
         {
-            return NotFound();
+            throw new NotFoundException("Service not found.");
         }
 
         // Расписание на этот день недели (нет строки-выходной)
@@ -70,7 +69,7 @@ public class AppointmentsController : ControllerBase
 
         if (!slots.Contains(TimeOnly.FromDateTime(startTime)))
         {
-            return Conflict("Slot is not available");
+            throw new ConflictException("Slot is not available.");
         }
 
         var appointment = new Appointment
@@ -85,21 +84,9 @@ public class AppointmentsController : ControllerBase
         };
 
         businessDay.AppointmentsCount++;
-        Guid id;
-        try
-        {
-            id = await _appointments.CreateAsync(appointment);
-        }
-        // Изменили день раньше нас
-        catch (DbUpdateConcurrencyException)
-        {
-            return Conflict("Slot is no longer available, please choose another time");
-        }
-        // Двое одновременно его создавали
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            return Conflict("Slot is no longer available, please choose another time");
-        }
+
+        // конфликт версии дня -> 409 в GlobalExceptionHandler
+        var id = await _appointments.CreateAsync(appointment);
 
         var response = new AppointmentResponse
         {
@@ -124,7 +111,7 @@ public class AppointmentsController : ControllerBase
         var appointment = await _appointments.GetByIdAsync(id);
         if (appointment == null)
         {
-            return NotFound();
+            throw new NotFoundException("Appointment not found.");
         }
 
         // отменить может клиент этой записи, владелец бизнеса или админ
@@ -134,13 +121,13 @@ public class AppointmentsController : ControllerBase
             var business = await _businesses.GetByIdAsync(appointment.BusinessId);
             if (business == null)
             {
-                return NotFound();
+                throw new NotFoundException("Business not found.");
             }
 
             var result = await _authorization.AuthorizeAsync(User, business, "BusinessOwnerOfResource");
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You can't cancel this appointment.");
             }
         }
 
@@ -150,19 +137,12 @@ public class AppointmentsController : ControllerBase
         var error = appointment.Cancel(DateTime.Now);
         if (error != null)
         {
-            return Conflict(error);
+            throw new ConflictException(error);
         }
         businessDay.AppointmentsCount--;
 
-        try
-        {
-            await _appointments.SaveAsync();
-        }
-        // Изменили день раньше нас
-        catch (DbUpdateConcurrencyException)
-        {
-            return Conflict("The day was changed, please try again");
-        }
+        // конфликт версии дня -> 409 в GlobalExceptionHandler
+        await _appointments.SaveAsync();
 
         return NoContent();
     }
@@ -173,19 +153,19 @@ public class AppointmentsController : ControllerBase
     {
         if (date == null)
         {
-            return BadRequest("date is required, e.g. ?date=2026-12-04");
+            return Problem(detail: "date is required, e.g. ?date=2026-12-04", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var business = await _businesses.GetByIdAsync(businessId);
         if (business == null)
         {
-            return NotFound();
+            throw new NotFoundException("Business not found.");
         }
 
         var result = await _authorization.AuthorizeAsync(User, business, "BusinessOwnerOfResource");
         if (!result.Succeeded)
         {
-            return Forbid();
+            throw new ForbiddenException("You don't have access to this business.");
         }
 
         var list = await _appointments.GetForBusinessDayAsync(businessId, date.Value);
@@ -199,25 +179,25 @@ public class AppointmentsController : ControllerBase
         var appointment = await _appointments.GetByIdAsync(id);
         if (appointment == null)
         {
-            return NotFound();
+            throw new NotFoundException("Appointment not found.");
         }
 
         var business = await _businesses.GetByIdAsync(appointment.BusinessId);
         if (business == null)
         {
-            return NotFound();
+            throw new NotFoundException("Business not found.");
         }
 
         var result = await _authorization.AuthorizeAsync(User, business, "BusinessOwnerOfResource");
         if (!result.Succeeded)
         {
-            return Forbid();
+            throw new ForbiddenException("You don't have access to this business.");
         }
 
         var error = appointment.Complete(DateTime.Now);
         if (error != null)
         {
-            return Conflict(error);
+            throw new ConflictException(error);
         }
 
         await _appointments.SaveAsync();

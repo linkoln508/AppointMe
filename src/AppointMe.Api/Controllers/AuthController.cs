@@ -1,4 +1,5 @@
 ﻿using AppointMe.Api.Auth;
+using AppointMe.Api.Exceptions;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Auth;
 using Microsoft.AspNetCore.Authorization;
@@ -40,10 +41,10 @@ public class AuthController : ControllerBase
             // email уже занят - 409
             if (result.Errors.Any(e => e.Code == "DuplicateEmail" || e.Code == "DuplicateUserName"))
             {
-                return Conflict("Email is already registered.");
+                throw new ConflictException("Email is already registered.");
             }
 
-            return BadRequest(result.Errors.Select(e => e.Description));
+            return Problem(detail: string.Join(" ", result.Errors.Select(e => e.Description)), statusCode: StatusCodes.Status400BadRequest);
         }
 
         await _userManager.AddToRoleAsync(user, request.AccountType);
@@ -65,13 +66,13 @@ public class AuthController : ControllerBase
 
         if (user == null || !await _userManager.CheckPasswordAsync(user, request.Password))
         {
-            return Unauthorized("Invalid email or password.");
+            return Problem(detail: "Invalid email or password.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
         // заблокирован → 403
         if (user.IsBlocked)
         {
-            return StatusCode(403, "User is blocked.");
+            throw new ForbiddenException("User is blocked.");
         }
 
         var roles = await _userManager.GetRolesAsync(user);

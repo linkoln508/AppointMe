@@ -189,3 +189,35 @@ These are two different things:
 So "10:00 is taken" is not a validation error, it's a conflict with what is already in the database.
 
 Note: FluentValidation shows its default messages in the language of the system, our own messages are set with `WithMessage`.
+
+## Errors
+
+All errors from the API come in one format - `ProblemDetails` (RFC 9457):
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Slot is not available.",
+  "traceId": "00-..."
+}
+```
+
+Controllers don't use `try/catch` anymore. When something is wrong they just throw our own exception, and `GlobalExceptionHandler` (`IExceptionHandler`) turns it into the right status code:
+
+| Exception | Status |
+|---|---|
+| `NotFoundException` | 404 |
+| `ForbiddenException` | 403 |
+| `ConflictException` | 409 |
+| `DbUpdateConcurrencyException` (day was changed, `xmin`) | 409 |
+| Postgres `23505` unique violation (duplicate) | 409 |
+| Postgres `23503` foreign key violation (record is used) | 409 |
+| anything else | 500 |
+
+For `500` the real message is shown only in Development, outside of it the client gets a generic text. Expected errors (404/403/409) go to the log as `Warning`, `500` goes as `Error` with the full stack trace.
+
+`traceId` is the id of the request, with it you can find the error in the logs. Validation errors (`400`) have it too.
+
+Simple input checks (like "date is required" in slots) still return `400` from the controller, but with `Problem(...)`, so the format is the same.

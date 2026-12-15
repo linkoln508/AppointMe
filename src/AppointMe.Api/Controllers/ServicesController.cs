@@ -1,5 +1,6 @@
 ﻿using AppointMe.Api.Auth;
 using AppointMe.Api.Data;
+using AppointMe.Api.Exceptions;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Services;
 using AutoMapper;
@@ -72,7 +73,7 @@ namespace AppointMe.Api.Controllers
 
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You don't have access to this business.");
             }
 
             var service = new Service
@@ -105,7 +106,7 @@ namespace AppointMe.Api.Controllers
 
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You don't have access to this business.");
             }
 
             var service = new Service
@@ -138,7 +139,7 @@ namespace AppointMe.Api.Controllers
 
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You don't have access to this business.");
             }
 
             var deleted = await _services.DeleteAsync(businessId, serviceId);

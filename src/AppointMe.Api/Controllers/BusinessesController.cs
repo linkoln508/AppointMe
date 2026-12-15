@@ -1,4 +1,5 @@
 ﻿using AppointMe.Api.Data;
+using AppointMe.Api.Exceptions;
 using AppointMe.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -55,7 +56,7 @@ namespace AppointMe.Api.Controllers
         {
             if (await _categories.GetByIdAsync(request.CategoryId) == null)
             {
-                return BadRequest($"Category {request.CategoryId} does not exist.");
+                return Problem(detail: $"Category {request.CategoryId} does not exist.", statusCode: StatusCodes.Status400BadRequest);
             }
 
             // только разрешённые поля
@@ -98,13 +99,13 @@ namespace AppointMe.Api.Controllers
 
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You don't have access to this business.");
             }
 
             // категория есть?
             if (await _categories.GetByIdAsync(request.CategoryId) == null)
             {
-                return BadRequest($"Category {request.CategoryId} does not exist.");
+                return Problem(detail: $"Category {request.CategoryId} does not exist.", statusCode: StatusCodes.Status400BadRequest);
             }
 
             var business = new Business
@@ -137,7 +138,7 @@ namespace AppointMe.Api.Controllers
 
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You don't have access to this business.");
             }
 
             var deleted = await _businesses.DeleteAsync(id);

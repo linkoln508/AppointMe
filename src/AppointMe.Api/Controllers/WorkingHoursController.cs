@@ -1,4 +1,5 @@
 using AppointMe.Api.Data;
+using AppointMe.Api.Exceptions;
 using AppointMe.Api.Models;
 using AppointMe.Api.Models.Schedule;
 using Microsoft.AspNetCore.Authorization;
@@ -75,7 +76,7 @@ public class WorkingHoursController : ControllerBase
 
             if (!result.Succeeded)
             {
-                return Forbid();
+                throw new ForbiddenException("You don't have access to this business.");
             }
 
         var rows = days.Select(d => new WorkingHours
