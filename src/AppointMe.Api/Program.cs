@@ -10,23 +10,19 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
 using AppointMe.Api.Filters;
+using AppointMe.Api.Options;
+using Microsoft.Extensions.Options;
 using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// фильтр валидации для всех контроллеров
 builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
-
-// все валидаторы из проекта в DI
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-
-// единый формат ошибок
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddOpenApi(options =>
 {
-    // принимаем токен
     options.AddDocumentTransformer((document, context, cancellationToken) =>
     {
         document.Components ??= new OpenApiComponents();
@@ -49,7 +45,6 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 
-    // порядок разделов в Swagger
     options.AddDocumentTransformer((document, context, cancellationToken) =>
     {
         string[] order = ["Auth", "Admin", "Categories", "Businesses", "Services", "Appointments", "Me", "Slots", "WorkingHours", "Ping"];
@@ -66,13 +61,11 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-// Подключение к базе (лежит в User Secrets)
 var connectionString = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddDbContext<AppointMeDbContext>(options =>
-    options.UseNpgsql(connectionString)          // PostgreSQL, подключения из User Secrets
+    options.UseNpgsql(connectionString)
            .UseSnakeCaseNamingConvention());
 
-// Identity: пользователи и роли
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
 {
     options.Password.RequiredLength = 8;
@@ -82,25 +75,50 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     options.User.RequireUniqueEmail = true;
     options.Password.RequireLowercase = false;
 })
-    .AddRoles<IdentityRole<Guid>>()                       // включить роли
-    .AddEntityFrameworkStores<AppointMeDbContext>();      // хранить юзеров/роли через DbContext
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<AppointMeDbContext>();
 
-builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
-// настройки JWT
-var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()!;
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
-// проверка JWT в каждом запросе
+builder.Services.AddOptions<SeedOptions>()
+    .Bind(builder.Configuration.GetSection(SeedOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<BookingOptions>()
+    .Bind(builder.Configuration.GetSection(BookingOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<RequestTimingOptions>()
+    .Bind(builder.Configuration.GetSection(RequestTimingOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<AppOptions>()
+    .Bind(builder.Configuration.GetSection(AppOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
     {
+        var jwt = jwtOptions.Value;
+
         options.MapInboundClaims = false;
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = true,                 // кто выдал
+            ValidateIssuer = true, // кто выдал
             ValidIssuer = jwt.Issuer,
 
-            ValidateAudience = true,               // для кого
+            ValidateAudience = true, // для кого
             ValidAudience = jwt.Audience,
 
             ValidateLifetime = true,
@@ -150,10 +168,9 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await AdminSeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
+    await AdminSeeder.SeedAsync(scope.ServiceProvider);
 }
 
-// ловит все ошибки, должен быть первым
 app.UseExceptionHandler();
 
 app.UseMiddleware<RequestTimingMiddleware>();
