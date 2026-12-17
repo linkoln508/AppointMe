@@ -34,10 +34,19 @@ namespace AppointMe.Api.Controllers
         [HttpGet]
         [ProducesResponseType<PagedResult<BusinessResponse>>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> GetAll([FromQuery] PageRequest request, [FromQuery] int? categoryId)
+        public async Task<IActionResult> GetAll([FromQuery] PageRequest request, [FromQuery] BusinessFilter filter)
         {
-            var businesses = await _businesses.GetAllAsync(request.Page, request.PageSize, categoryId);
+            var businesses = await _businesses.GetAllAsync(filter, request.Page, request.PageSize);
             return Ok(businesses);
+        }
+
+        // для выпадающего списка городов
+        [AllowAnonymous]
+        [HttpGet("/api/cities")]
+        [ProducesResponseType<List<string>>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetCities()
+        {
+            return Ok(await _businesses.GetCitiesAsync());
         }
 
 

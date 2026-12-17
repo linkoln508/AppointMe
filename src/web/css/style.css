@@ -101,3 +101,18 @@ main { padding: 24px; }
   gap: 12px;
   padding: 16px 24px 32px;
 }
+
+/* город и сортировка */
+#filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px 0;
+}
+
+#filters select {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}

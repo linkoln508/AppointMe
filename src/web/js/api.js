@@ -1,9 +1,16 @@
-function getBusinesses(page, pageSize, categoryId) {
-  let url = API_URL + "/api/businesses?page=" + page + "&pageSize=" + pageSize;
+function getBusinesses(page, pageSize, categoryId, city, sort) {
+  let url = API_URL + "/api/businesses?page=" + page + "&pageSize=" + pageSize + "&sort=" + sort;
   if (categoryId !== "all") {
     url += "&categoryId=" + categoryId;
   }
+  if (city !== "") {
+    url += "&city=" + encodeURIComponent(city);
+  }
   return $.getJSON(url);
+}
+
+function getCities() {
+  return $.getJSON(API_URL + "/api/cities");
 }
 
 function getCategories() {
