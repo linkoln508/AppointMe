@@ -40,5 +40,11 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .WithMany()
             .HasForeignKey(a => a.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Записи бизнеса за день (WHERE)
+        builder.HasIndex(a => new { a.BusinessId, a.StartTime });
+
+        // Записи клиента по времени
+        builder.HasIndex(a => new { a.CustomerId, a.StartTime });
     }
 }

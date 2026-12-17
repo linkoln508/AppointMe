@@ -351,3 +351,7 @@ With the second one you can search in Seq like `AppointmentId = '...'` or `UserI
 Business events that are logged: appointment booked, cancelled, completed, and concurrency conflicts (two people booking the same slot).
 
 EF Core SQL is logged on Information level only in Development (`appsettings.Development.json`), in other environments it's Warning.
+
+## Indexes
+
+Migration `AddSearchIndexes` adds indexes for the most used queries: `appointments(business_id, start_time)` for slots, `appointments(customer_id, start_time)` for "My appointments" and `businesses(lower(city))` for the city filter. The `EXPLAIN ANALYZE` plans before and after, and why the indexes look like this, are in [docs/indexes.md](docs/indexes.md).

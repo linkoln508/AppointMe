@@ -163,14 +163,14 @@ namespace AppointMe.Api.Migrations
                     b.HasKey("Id")
                         .HasName("pk_appointments");
 
-                    b.HasIndex("BusinessId")
-                        .HasDatabaseName("ix_appointments_business_id");
-
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_appointments_customer_id");
-
                     b.HasIndex("ServiceId")
                         .HasDatabaseName("ix_appointments_service_id");
+
+                    b.HasIndex("BusinessId", "StartTime")
+                        .HasDatabaseName("ix_appointments_business_id_start_time");
+
+                    b.HasIndex("CustomerId", "StartTime")
+                        .HasDatabaseName("ix_appointments_customer_id_start_time");
 
                     b.ToTable("appointments", (string)null);
                 });
@@ -682,7 +682,7 @@ namespace AppointMe.Api.Migrations
 
             modelBuilder.Entity("AppointMe.Api.Models.Business", b =>
                 {
-                    b.HasOne("AppointMe.Api.Models.Category", null)
+                    b.HasOne("AppointMe.Api.Models.Category", "Category")
                         .WithMany()
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -694,6 +694,8 @@ namespace AppointMe.Api.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_businesses_users_owner_id");
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("AppointMe.Api.Models.BusinessDay", b =>

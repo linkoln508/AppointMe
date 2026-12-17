@@ -1,0 +1,94 @@
+ANALYZE
+ANALYZE
+===== 1. Slots: busy appointments of one business for one day =====
+                                                                                                                           QUERY PLAN                                                                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on appointments a  (cost=0.00..1.24 rows=1 width=16) (actual time=0.015..0.015 rows=0 loops=1)
+   Filter: (((status)::text <> 'Cancelled'::text) AND (start_time >= '2026-12-20 00:00:00'::timestamp without time zone) AND (start_time < '2026-12-21 00:00:00'::timestamp without time zone) AND (business_id = '99a3987b-d284-4edf-af89-e34ca8e16744'::uuid))
+   Rows Removed by Filter: 12
+ Planning Time: 0.280 ms
+ Execution Time: 0.036 ms
+(5 rows)
+
+===== 2. My appointments (upcoming) =====
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=11.98..11.98 rows=1 width=109) (actual time=0.103..0.125 rows=0 loops=1)
+   ->  Sort  (cost=11.98..11.98 rows=1 width=109) (actual time=0.102..0.123 rows=0 loops=1)
+         Sort Key: a.start_time, a.id
+         Sort Method: quicksort  Memory: 25kB
+         ->  Nested Loop  (cost=1.37..11.97 rows=1 width=109) (actual time=0.096..0.118 rows=0 loops=1)
+               ->  Hash Join  (cost=1.22..3.74 rows=1 width=89) (actual time=0.073..0.094 rows=0 loops=1)
+                     Hash Cond: (b.id = a.business_id)
+                     ->  Seq Scan on businesses b  (cost=0.00..2.37 rows=37 width=47) (actual time=0.009..0.009 rows=1 loops=1)
+                     ->  Hash  (cost=1.21..1.21 rows=1 width=74) (actual time=0.009..0.009 rows=0 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                           ->  Seq Scan on appointments a  (cost=0.00..1.21 rows=1 width=74) (actual time=0.009..0.009 rows=0 loops=1)
+                                 Filter: ((customer_id = '01a1f8cc-5108-7362-aac8-917df792f5ba'::uuid) AND (start_time >= now()))
+                                 Rows Removed by Filter: 12
+               ->  Index Scan using pk_services on services s  (cost=0.14..8.16 rows=1 width=52) (never executed)
+                     Index Cond: (id = a.service_id)
+ Planning Time: 1.470 ms
+ Execution Time: 0.209 ms
+(17 rows)
+
+===== 3. Business list: city + category, sorted by name =====
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2.66..2.66 rows=1 width=86) (actual time=0.025..0.026 rows=1 loops=1)
+   ->  Sort  (cost=2.66..2.66 rows=1 width=86) (actual time=0.025..0.025 rows=1 loops=1)
+         Sort Key: name, id
+         Sort Method: quicksort  Memory: 25kB
+         ->  Seq Scan on businesses b  (cost=0.00..2.65 rows=1 width=86) (actual time=0.014..0.018 rows=1 loops=1)
+               Filter: (is_active AND (category_id = 1) AND (lower((city)::text) = 'харків'::text))
+               Rows Removed by Filter: 36
+ Planning Time: 2.731 ms
+ Execution Time: 0.041 ms
+(9 rows)
+
+===== Same queries with seq scan turned off (to see the indexes) =====
+SET
+----- 1. Slots -----
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_appointments_business_id on appointments a  (cost=0.14..8.16 rows=1 width=16) (actual time=0.075..0.075 rows=0 loops=1)
+   Index Cond: (business_id = '99a3987b-d284-4edf-af89-e34ca8e16744'::uuid)
+   Filter: (((status)::text <> 'Cancelled'::text) AND (start_time >= '2026-12-20 00:00:00'::timestamp without time zone) AND (start_time < '2026-12-21 00:00:00'::timestamp without time zone))
+ Planning Time: 0.135 ms
+ Execution Time: 0.089 ms
+(5 rows)
+
+----- 2. My appointments -----
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8.24..8.24 rows=1 width=24) (actual time=0.120..0.121 rows=0 loops=1)
+   ->  Sort  (cost=8.24..8.24 rows=1 width=24) (actual time=0.119..0.119 rows=0 loops=1)
+         Sort Key: start_time, id
+         Sort Method: quicksort  Memory: 25kB
+         ->  Index Scan using ix_appointments_customer_id on appointments a  (cost=0.14..8.23 rows=1 width=24) (actual time=0.114..0.114 rows=0 loops=1)
+               Index Cond: (customer_id = '01a1f8cc-5108-7362-aac8-917df792f5ba'::uuid)
+               Filter: (start_time >= now())
+               Rows Removed by Filter: 4
+ Planning Time: 0.117 ms
+ Execution Time: 0.138 ms
+(10 rows)
+
+----- 3. Business list -----
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=6.38..6.38 rows=1 width=86) (actual time=0.751..0.753 rows=1 loops=1)
+   ->  Sort  (cost=6.38..6.38 rows=1 width=86) (actual time=0.750..0.751 rows=1 loops=1)
+         Sort Key: name, id
+         Sort Method: quicksort  Memory: 25kB
+         ->  Bitmap Heap Scan on businesses b  (cost=4.21..6.37 rows=1 width=86) (actual time=0.737..0.742 rows=1 loops=1)
+               Recheck Cond: (category_id = 1)
+               Filter: (is_active AND (lower((city)::text) = 'харків'::text))
+               Rows Removed by Filter: 8
+               Heap Blocks: exact=1
+               ->  Bitmap Index Scan on ix_businesses_category_id  (cost=0.00..4.21 rows=9 width=0) (actual time=0.674..0.674 rows=9 loops=1)
+                     Index Cond: (category_id = 1)
+ Planning Time: 0.117 ms
+ Execution Time: 0.929 ms
+(13 rows)
+
+RESET
