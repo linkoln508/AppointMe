@@ -20,21 +20,45 @@ public class EfBusinessRepository : IBusinessRepository
         _mapper = mapper;
     }
 
-    public async Task<PagedResult<BusinessResponse>> GetAllAsync(int page, int pageSize, int? categoryId)
+    public async Task<PagedResult<BusinessResponse>> GetAllAsync(BusinessFilter filter, int page, int pageSize)
     {
         var query = _db.Businesses.Where(b => b.IsActive);
 
-        // фильтр по категории, если передали
-        if (categoryId != null)
+        // каждый фильтр добавляем, только если его передали
+        if (filter.CategoryId != null)
         {
-            query = query.Where(b => b.CategoryId == categoryId);
+            query = query.Where(b => b.CategoryId == filter.CategoryId);
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.City))
+        {
+            // без учёта регистра: lower(city) = lower(@city)
+            var city = filter.City.Trim().ToLower();
+            query = query.Where(b => b.City.ToLower() == city);
+        }
+
+        // sort уже проверен валидатором, + Id для стабильного порядка
+        query = filter.Sort switch
+        {
+            "-name" => query.OrderByDescending(b => b.Name).ThenBy(b => b.Id),
+            "newest" => query.OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id),
+            _ => query.OrderBy(b => b.Name).ThenBy(b => b.Id)
+        };
+
         return await query
-            .OrderBy(b => b.Name)
-            .ThenBy(b => b.Id)
             .ProjectTo<BusinessResponse>(_mapper.ConfigurationProvider)
             .ToPagedResultAsync(page, pageSize);
+    }
+
+    // города активных бизнесов без повторов
+    public async Task<List<string>> GetCitiesAsync()
+    {
+        return await _db.Businesses
+            .Where(b => b.IsActive)
+            .Select(b => b.City)
+            .Distinct()
+            .OrderBy(c => c)
+            .ToListAsync();
     }
 
     public async Task<Business?> GetByIdAsync(Guid id)

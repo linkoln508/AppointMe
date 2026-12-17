@@ -7,7 +7,9 @@ namespace AppointMe.Api.Data
 {
     public interface IBusinessRepository
     {
-        Task<PagedResult<BusinessResponse>> GetAllAsync(int page, int pageSize, int? categoryId);
+        Task<PagedResult<BusinessResponse>> GetAllAsync(BusinessFilter filter, int page, int pageSize);
+
+        Task<List<string>> GetCitiesAsync();
 
         Task<Business?> GetByIdAsync(Guid id);
 

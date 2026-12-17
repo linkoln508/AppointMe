@@ -226,7 +226,7 @@ Simple input checks (like "date is required" in slots) still return `400` from t
 
 Lists that can grow are returned page by page:
 
-- `GET /api/businesses?page=1&pageSize=20` (also `&categoryId=3` to filter by category)
+- `GET /api/businesses?page=1&pageSize=20` (filters and sort are described below)
 - `GET /api/admin/users`, `GET /api/admin/businesses`
 - `GET /api/me/appointments`
 
@@ -290,3 +290,31 @@ Classes get the settings through DI, for example `IOptions<BookingOptions>` in `
 - `IOptions<T>` - read once, the value never changes while the app runs. We use this one.
 - `IOptionsSnapshot<T>` - read again for every request (scoped), so a changed `appsettings.json` is picked up on the next request.
 - `IOptionsMonitor<T>` - always the current value plus an `OnChange` event. It's a singleton, so it's for long-living services (background jobs, middleware).
+
+## Filtering and sorting
+
+```
+GET /api/businesses?city=Харків&categoryId=1&sort=name&page=1&pageSize=20
+```
+
+- `city` - optional, case-insensitive (`харків` finds `Харків`)
+- `categoryId` - optional
+- `sort` - `name` (A-Z, default), `-name` (Z-A), `newest`
+
+All filters are optional and work together. In the repository every filter is just one more `Where`, added only if it was passed:
+
+```csharp
+var query = _db.Businesses.Where(b => b.IsActive);
+
+if (filter.CategoryId != null)
+    query = query.Where(b => b.CategoryId == filter.CategoryId);
+
+if (!string.IsNullOrWhiteSpace(filter.City))
+    query = query.Where(b => b.City.ToLower() == city);
+```
+
+Nothing goes to the database until `ToPagedResultAsync`, so in the end it's one SQL query with all the `WHERE`s, and the total count also counts only filtered rows. No need for a separate query for every combination of filters.
+
+Sort is a whitelist. `BusinessFilterValidator` allows only `name`, `-name` and `newest`, anything else is `400`. In the repository a `switch` picks one of three ready `OrderBy`s, so the text from the user never becomes part of the query.
+
+`GET /api/cities` returns the cities of active businesses without duplicates, for the dropdown on the main page.

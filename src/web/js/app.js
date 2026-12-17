@@ -1,11 +1,13 @@
 let allBusinesses = [];
 let currentPage = 1;
 let currentCategory = "all";
+let currentCity = "";
+let currentSort = "name";
 const PAGE_SIZE = 10;
 
 // одна страница бизнесов
 function loadPage(page) {
-  getBusinesses(page, PAGE_SIZE, currentCategory)
+  getBusinesses(page, PAGE_SIZE, currentCategory, currentCity, currentSort)
     .done(function (result) {
       currentPage = result.page;
       allBusinesses = result.items;
@@ -56,6 +58,25 @@ $(function () {
       $("#categories").html(buttons);
     });
 
+  // города для выпадающего списка
+  getCities()
+    .done(function (cities) {
+      cities.forEach(function (city) {
+        $("#city-filter").append(`<option value="${escapeHtml(city)}">${escapeHtml(city)}</option>`);
+      });
+    });
+
+  loadPage(1);
+});
+
+// смена города или сортировки - снова с 1-й страницы
+$("#city-filter").on("change", function () {
+  currentCity = $(this).val();
+  loadPage(1);
+});
+
+$("#sort-filter").on("change", function () {
+  currentSort = $(this).val();
   loadPage(1);
 });
 
