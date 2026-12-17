@@ -78,6 +78,14 @@ public class GlobalExceptionHandler : IExceptionHandler
         }
 
         // Error с полным стеком, ожидаемое - Warning
+        // отдельное событие для конфликтов одновременной записи
+        if (exception is DbUpdateConcurrencyException
+            || FindPostgresError(exception)?.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            _logger.LogWarning("Concurrency conflict on {Method} {Path}: {ExceptionType}",
+                httpContext.Request.Method, httpContext.Request.Path, exception.GetType().Name);
+        }
+
         if (status == StatusCodes.Status500InternalServerError)
         {
             _logger.LogError(exception, "Unhandled exception on {Method} {Path}",

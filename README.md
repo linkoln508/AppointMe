@@ -318,3 +318,36 @@ Nothing goes to the database until `ToPagedResultAsync`, so in the end it's one 
 Sort is a whitelist. `BusinessFilterValidator` allows only `name`, `-name` and `newest`, anything else is `400`. In the repository a `switch` picks one of three ready `OrderBy`s, so the text from the user never becomes part of the query.
 
 `GET /api/cities` returns the cities of active businesses without duplicates, for the dropdown on the main page.
+
+## Logging (Serilog + Seq)
+
+Logs are written with Serilog to three places (sinks), all set in the `Serilog` section of `appsettings.json`:
+
+- Console - short lines for reading while developing
+- File - `logs/appointer-<date>.log`, a new file every day, the last 7 are kept (`logs/` is in .gitignore)
+- Seq - a log viewer with search, runs in Docker
+
+Start Seq together with the database:
+
+```
+docker compose up -d
+```
+
+Then open `http://localhost:5341`.
+
+Every request gets one line from `UseSerilogRequestLogging`, for example `HTTP POST /api/appointments responded 201 in 45 ms`. Request bodies and headers are not logged, so passwords and tokens don't end up in the logs.
+
+Every log line also has `UserId` (or `anonymous`), `TraceId`, `Application` and `Environment`. `UserId` and `TraceId` are added by `LogContextMiddleware`. `TraceId` is the id of one request, the same one the client gets in an error response, so you can find all lines of that request.
+
+Logs use message templates, not string interpolation:
+
+```csharp
+_logger.LogInformation($"Booked {id}");                 // just text
+_logger.LogInformation("Booked {AppointmentId}", id);   // text + a separate AppointmentId field
+```
+
+With the second one you can search in Seq like `AppointmentId = '...'` or `UserId = '...' and StatusCode >= 400`.
+
+Business events that are logged: appointment booked, cancelled, completed, and concurrency conflicts (two people booking the same slot).
+
+EF Core SQL is logged on Information level only in Development (`appsettings.Development.json`), in other environments it's Warning.
