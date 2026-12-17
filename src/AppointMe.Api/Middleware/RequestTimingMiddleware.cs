@@ -1,4 +1,6 @@
 ﻿using System.Diagnostics;
+using AppointMe.Api.Options;
+using Microsoft.Extensions.Options;
 
 namespace AppointMe.Api.Middleware;
 
@@ -7,11 +9,11 @@ public class RequestTimingMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<RequestTimingMiddleware> _logger;
     private readonly int _slowThresholdMs;
-    public RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTimingMiddleware> logger, IConfiguration configuration)
+    public RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTimingMiddleware> logger, IOptions<RequestTimingOptions> options)
     {
         _next = next;
         _logger = logger;
-        _slowThresholdMs = configuration.GetValue<int>("RequestTiming:SlowThresholdMs", 500);
+        _slowThresholdMs = options.Value.SlowThresholdMs;
     }
 
     public async Task InvokeAsync(HttpContext context)

@@ -255,3 +255,38 @@ Every list is sorted by something plus `Id` (for example `ORDER BY name, id`). I
 Offset is simple, but it gets slow on big tables: for `OFFSET 100000` the database still has to go through 100000 rows and throw them away. Also if someone adds a row while you are paging, the items move and you can see one twice.
 
 Keyset (cursor) pagination says "give me the next 20 after this last item" (`WHERE (name, id) > (@lastName, @lastId) LIMIT 20`). It uses the index and is fast on any page, but you can't jump to page 50 directly, only go next/prev. For our small lists offset is fine.
+
+## Settings (Options pattern)
+
+Settings are not read with strings like `configuration["Jwt:Key"]` anymore. Every section of `appsettings.json` has its own class:
+
+| Class | Section | What's inside |
+|---|---|---|
+| `JwtOptions` | `Jwt` | Issuer, Audience, Key (in User Secrets), LifetimeMinutes |
+| `SeedOptions` | `Seed` | admin email and password (optional) |
+| `BookingOptions` | `Booking` | `MaxDaysAhead` = 60 |
+| `RequestTimingOptions` | `RequestTiming` | `SlowThresholdMs` |
+| `AppOptions` | `App` | app name |
+
+They are registered in `Program.cs` like this:
+
+```csharp
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+```
+
+The checks are normal attributes (`[Required]`, `[MinLength]`, `[Range]`). Because of `ValidateOnStart` a broken config is found when the app starts, not later on some request. For example, without a JWT key (or with a short one) the app doesn't start:
+
+```
+OptionsValidationException: DataAnnotation validation failed for 'JwtOptions' members: 'Key' with the error: 'Jwt:Key must be at least 32 characters.'
+```
+
+Classes get the settings through DI, for example `IOptions<BookingOptions>` in `SlotsController`.
+
+`IOptions` vs `IOptionsSnapshot` vs `IOptionsMonitor`:
+
+- `IOptions<T>` - read once, the value never changes while the app runs. We use this one.
+- `IOptionsSnapshot<T>` - read again for every request (scoped), so a changed `appsettings.json` is picked up on the next request.
+- `IOptionsMonitor<T>` - always the current value plus an `OnChange` event. It's a singleton, so it's for long-living services (background jobs, middleware).

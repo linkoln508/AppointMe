@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using AppointMe.Api.Options;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace AppointMe.Api.Controllers;
 
@@ -7,12 +9,12 @@ namespace AppointMe.Api.Controllers;
 [Route("api/[controller]")]
 public class PingController : ControllerBase
 {
-    private readonly IConfiguration _configuration;
+    private readonly AppOptions _app;
     private readonly IWebHostEnvironment _environment;
 
-    public PingController(IConfiguration configuration, IWebHostEnvironment environment)
+    public PingController(IOptions<AppOptions> app, IWebHostEnvironment environment)
     {
-        _configuration = configuration;
+        _app = app.Value;
         _environment = environment;
     }
 
@@ -25,7 +27,7 @@ public class PingController : ControllerBase
             status = "ok",
             environment = _environment.EnvironmentName,
             serverTime = DateTime.Now,
-            appName = _configuration["App:Name"]
+            appName = _app.Name
         };
 
         return Ok(response);
