@@ -13,8 +13,16 @@ using AppointMe.Api.Filters;
 using AppointMe.Api.Options;
 using Microsoft.Extensions.Options;
 using FluentValidation;
+using Serilog;
+using System.IdentityModel.Tokens.Jwt;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog вместо стандартного логгера, настройки из раздела "Serilog"
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName));
 
 builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
@@ -171,6 +179,15 @@ using (var scope = app.Services.CreateScope())
     await AdminSeeder.SeedAsync(scope.ServiceProvider);
 }
 
+// одна строка лога на запрос: метод, путь, статус, время
+app.UseSerilogRequestLogging(options =>
+{
+    options.EnrichDiagnosticContext = (diagnostic, httpContext) =>
+    {
+        diagnostic.Set("UserId", httpContext.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "anonymous");
+    };
+});
+
 app.UseExceptionHandler();
 
 app.UseMiddleware<RequestTimingMiddleware>();
@@ -186,6 +203,9 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 
 app.UseAuthentication();
+
+// UserId и TraceId во все логи запроса (после UseAuthentication, чтобы знать пользователя)
+app.UseMiddleware<LogContextMiddleware>();
 
 app.UseAuthorization();
 

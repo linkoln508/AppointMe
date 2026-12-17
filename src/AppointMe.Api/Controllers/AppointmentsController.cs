@@ -20,19 +20,22 @@ public class AppointmentsController : ControllerBase
     private readonly IServiceRepository _services;
     private readonly IWorkingHoursRepository _workingHours;
     private readonly IAuthorizationService _authorization;
+    private readonly ILogger<AppointmentsController> _logger;
 
     public AppointmentsController(
         IAppointmentRepository appointments,
         IBusinessRepository businesses,
         IServiceRepository services,
         IWorkingHoursRepository workingHours,
-        IAuthorizationService authorization)
+        IAuthorizationService authorization,
+        ILogger<AppointmentsController> logger)
     {
         _appointments = appointments;
         _businesses = businesses;
         _services = services;
         _workingHours = workingHours;
         _authorization = authorization;
+        _logger = logger;
     }
 
     [Authorize(Roles = Roles.Customer)]
@@ -87,6 +90,9 @@ public class AppointmentsController : ControllerBase
 
         // конфликт версии дня -> 409 в GlobalExceptionHandler
         var id = await _appointments.CreateAsync(appointment);
+
+        _logger.LogInformation("Appointment {AppointmentId} booked for business {BusinessId}, service {ServiceId} at {StartTime}",
+            id, business.Id, service.Id, appointment.StartTime);
 
         var response = new AppointmentResponse
         {
@@ -143,6 +149,8 @@ public class AppointmentsController : ControllerBase
 
         // конфликт версии дня -> 409 в GlobalExceptionHandler
         await _appointments.SaveAsync();
+
+        _logger.LogInformation("Appointment {AppointmentId} cancelled", appointment.Id);
 
         return NoContent();
     }
@@ -201,6 +209,9 @@ public class AppointmentsController : ControllerBase
         }
 
         await _appointments.SaveAsync();
+
+        _logger.LogInformation("Appointment {AppointmentId} completed", appointment.Id);
+
         return NoContent();
     }
 }
