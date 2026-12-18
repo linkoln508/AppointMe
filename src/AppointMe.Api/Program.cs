@@ -204,7 +204,7 @@ app.UseCors("Frontend");
 
 app.UseAuthentication();
 
-// UserId и TraceId во все логи запроса (после UseAuthentication, чтобы знать пользователя)
+// UserId и TraceId во все логи запроса
 app.UseMiddleware<LogContextMiddleware>();
 
 app.UseAuthorization();
