@@ -1,4 +1,3 @@
-using AppointMe.Api.Models.Businesses;
 using FluentValidation.TestHelper;
 
 namespace AppointMe.UnitTests;

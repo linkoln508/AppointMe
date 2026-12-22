@@ -1,14 +1,8 @@
-﻿using AppointMe.Api.Data;
-using AppointMe.Api.Exceptions;
-using AppointMe.Api.Models;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using AppointMe.Api.Auth;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using AppointMe.Api.Models.Schedule;
-using AppointMe.Api.Models.Businesses;
-using AppointMe.Api.Models.Common;
 
 namespace AppointMe.Api.Controllers
 {
@@ -40,7 +34,6 @@ namespace AppointMe.Api.Controllers
             return Ok(businesses);
         }
 
-        // для выпадающего списка городов
         [AllowAnonymous]
         [HttpGet("/api/cities")]
         [ProducesResponseType<List<string>>(StatusCodes.Status200OK)]
@@ -70,7 +63,6 @@ namespace AppointMe.Api.Controllers
                 return Problem(detail: $"Category {request.CategoryId} does not exist.", statusCode: StatusCodes.Status400BadRequest);
             }
 
-            // только разрешённые поля
             var business = new Business
             {
                 CategoryId = request.CategoryId,
@@ -97,7 +89,6 @@ namespace AppointMe.Api.Controllers
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update(Guid id, UpdateBusinessRequest request)
         {
-            // бизнес ?
             var existingBusiness = await _businesses.GetByIdAsync(id);
 
             if (existingBusiness == null)
@@ -105,7 +96,6 @@ namespace AppointMe.Api.Controllers
                 return NotFound();
             }
 
-            // твой бизнес\ты админ)?
             var result = await _authorization.AuthorizeAsync(User, existingBusiness, "BusinessOwnerOfResource");
 
             if (!result.Succeeded)
@@ -113,7 +103,6 @@ namespace AppointMe.Api.Controllers
                 throw new ForbiddenException("You don't have access to this business.");
             }
 
-            // категория есть?
             if (await _categories.GetByIdAsync(request.CategoryId) == null)
             {
                 return Problem(detail: $"Category {request.CategoryId} does not exist.", statusCode: StatusCodes.Status400BadRequest);

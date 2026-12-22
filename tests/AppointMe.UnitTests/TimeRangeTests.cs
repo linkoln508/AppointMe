@@ -1,4 +1,3 @@
-using AppointMe.Api.Models.Schedule;
 using FluentAssertions;
 
 namespace AppointMe.UnitTests;

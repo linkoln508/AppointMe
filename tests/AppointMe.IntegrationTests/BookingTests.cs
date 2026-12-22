@@ -10,7 +10,6 @@ public class BookingTests
 {
     private readonly ApiFactory _factory;
 
-    // Передаёт сюда запущенный ApiFactory(тестовый стенд)
     public BookingTests(ApiFactory factory)
     {
         _factory = factory;
@@ -20,16 +19,15 @@ public class BookingTests
     [Fact]
     public async Task Book_SameSlotTwice_SecondGets409()
     {
-        // Подготовка: место для записи и один клиент
+        // место для записи и один клиент
         var target = await TestData.CreateBusinessWithServiceAsync(_factory);
         var customer = await TestData.CreateUserClientAsync(_factory, "Customer");
         var body = new { businessId = target.BusinessId, serviceId = target.ServiceId, startTime = target.StartTime };
 
-        // Действие: два запроса ПО ОЧЕРЕДИ
+        // два запроса По Очереди
         var first = await customer.PostAsJsonAsync("/api/appointments", body);
         var second = await customer.PostAsJsonAsync("/api/appointments", body);
 
-        // Проверка
         first.StatusCode.Should().Be(HttpStatusCode.Created);
         second.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }

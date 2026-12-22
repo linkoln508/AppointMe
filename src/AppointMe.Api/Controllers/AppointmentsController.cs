@@ -1,11 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AppointMe.Api.Auth;
-using AppointMe.Api.Data;
-using AppointMe.Api.Exceptions;
-using AppointMe.Api.Models;
-using AppointMe.Api.Models.Appointments;
-using AppointMe.Api.Models.Schedule;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,7 +37,6 @@ public class AppointmentsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateAppointmentRequest request)
     {
-        // время от клиента, местное время бизнеса, без часового пояса
         var startTime = DateTime.SpecifyKind(request.StartTime, DateTimeKind.Unspecified);
 
         var business = await _businesses.GetByIdAsync(request.BusinessId);
@@ -57,16 +51,13 @@ public class AppointmentsController : ControllerBase
             throw new NotFoundException("Service not found.");
         }
 
-        // Расписание на этот день недели (нет строки-выходной)
+        // Расписание на этот день недели
         var date = DateOnly.FromDateTime(startTime);
         var businessDay = await _appointments.GetOrAddDayAsync(request.BusinessId, date);
         var week = await _workingHours.GetByBusinessIdAsync(request.BusinessId);
-        var day = WorkingDayDto.ForDay(week, date.DayOfWeek);
-
-        // Занятое время
+        var day = WorkingHours.ForDay(week, date.DayOfWeek);
         var busy = await _appointments.GetBusyRangesAsync(request.BusinessId, date);
 
-        // Время начала среди свободных слотов
         var slots = SlotCalculator.GetAvailableSlots(
             day, service.DurationMinutes, busy, DateTime.Now, date);
 
@@ -88,7 +79,6 @@ public class AppointmentsController : ControllerBase
 
         businessDay.AppointmentsCount++;
 
-        // конфликт версии дня -> 409 в GlobalExceptionHandler
         var id = await _appointments.CreateAsync(appointment);
 
         _logger.LogInformation("Appointment {AppointmentId} booked for business {BusinessId}, service {ServiceId} at {StartTime}",
@@ -120,7 +110,6 @@ public class AppointmentsController : ControllerBase
             throw new NotFoundException("Appointment not found.");
         }
 
-        // отменить может клиент этой записи, владелец бизнеса или админ
         var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
         if (appointment.CustomerId != userId)
         {
@@ -147,7 +136,6 @@ public class AppointmentsController : ControllerBase
         }
         businessDay.AppointmentsCount--;
 
-        // конфликт версии дня -> 409 в GlobalExceptionHandler
         await _appointments.SaveAsync();
 
         _logger.LogInformation("Appointment {AppointmentId} cancelled", appointment.Id);

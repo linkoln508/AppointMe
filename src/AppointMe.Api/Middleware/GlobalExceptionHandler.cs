@@ -1,4 +1,3 @@
-using AppointMe.Api.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -28,47 +27,47 @@ public class GlobalExceptionHandler : IExceptionHandler
         string title;
         string detail;
 
-        if (exception is NotFoundException)
+        if (exception is NotFoundException) // не найдено - 404
         {
             status = StatusCodes.Status404NotFound;
             title = "Not found";
             detail = exception.Message;
         }
-        else if (exception is ForbiddenException)
+        else if (exception is ForbiddenException) // нет прав - 403
         {
             status = StatusCodes.Status403Forbidden;
             title = "Forbidden";
             detail = exception.Message;
         }
-        else if (exception is ConflictException)
+        else if (exception is ConflictException) // конфликт - 409
         {
             status = StatusCodes.Status409Conflict;
             title = "Conflict";
             detail = exception.Message;
         }
-        // версия строки изменилась (xmin)
-        else if (exception is DbUpdateConcurrencyException)
+        
+        else if (exception is DbUpdateConcurrencyException) // запись уже изменил другой - 409
         {
             status = StatusCodes.Status409Conflict;
             title = "Conflict";
             detail = "The data was changed by someone else, please try again.";
         }
-        // дубликат в базе (PostgreSQL 23505)
-        else if (FindPostgresError(exception)?.SqlState == PostgresErrorCodes.UniqueViolation)
+
+        else if (FindPostgresError(exception)?.SqlState == PostgresErrorCodes.UniqueViolation) // такое уже есть (23505) - 409
         {
             status = StatusCodes.Status409Conflict;
             title = "Conflict";
             detail = "This data already exists.";
         }
-        // запись используется другими (PostgreSQL 23503)
-        else if (FindPostgresError(exception)?.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+
+        else if (FindPostgresError(exception)?.SqlState == PostgresErrorCodes.ForeignKeyViolation) // используется другими (23503) - 409
         {
             status = StatusCodes.Status409Conflict;
             title = "Conflict";
             detail = "This data is used by other records and can't be changed or deleted.";
         }
-        // неожиданная ошибка
-        else
+
+        else // непонятная ошибка - 500
         {
             status = StatusCodes.Status500InternalServerError;
             title = "Server error";
@@ -77,8 +76,7 @@ public class GlobalExceptionHandler : IExceptionHandler
                 : "Something went wrong. Please try again later.";
         }
 
-        // Error с полным стеком, ожидаемое - Warning
-        // отдельное событие для конфликтов одновременной записи
+        // событие для одновременной записи
         if (exception is DbUpdateConcurrencyException
             || FindPostgresError(exception)?.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -112,7 +110,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         });
     }
 
-    // ошибка PostgreSQL или внутри DbUpdateException
+    // ошибка Postgre или внутри DbUpdateException
     private static PostgresException? FindPostgresError(Exception exception)
     {
         if (exception is PostgresException pg)

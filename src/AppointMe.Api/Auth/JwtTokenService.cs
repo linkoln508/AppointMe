@@ -1,6 +1,5 @@
 ﻿using System.Text;
 using System.Security.Claims;
-using AppointMe.Api.Models;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -14,12 +13,11 @@ public class JwtTokenService : ITokenService
     // настройки из раздела Jwt
     public JwtTokenService(IOptions<JwtOptions> options)
     {
-        _options = options.Value;                        // .Value = сам объект JwtOptions
+        _options = options.Value;
     }
 
     public (string Token, DateTime ExpiresAt) CreateToken(ApplicationUser user, IList<string> roles)
     {
-        // сгорит - текущее(UTC) + 60 минут
         var expiresAt = DateTime.UtcNow.AddMinutes(_options.LifetimeMinutes);
 
         var claims = new List<Claim>

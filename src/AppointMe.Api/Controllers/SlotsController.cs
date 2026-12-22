@@ -1,5 +1,3 @@
-using AppointMe.Api.Data;
-using AppointMe.Api.Models.Schedule;
 using AppointMe.Api.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -58,7 +56,7 @@ public class SlotsController : ControllerBase
         }
 
         var week = await _workingHours.GetByBusinessIdAsync(businessId);
-        var day = WorkingDayDto.ForDay(week, date.Value.DayOfWeek);
+        var day = WorkingHours.ForDay(week, date.Value.DayOfWeek);
         var busy = await _appointments.GetBusyRangesAsync(businessId, date.Value);
 
         var slots = SlotCalculator.GetAvailableSlots(

@@ -1,8 +1,4 @@
 ﻿using AppointMe.Api.Auth;
-using AppointMe.Api.Data;
-using AppointMe.Api.Exceptions;
-using AppointMe.Api.Models;
-using AppointMe.Api.Models.Services;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -53,7 +49,7 @@ namespace AppointMe.Api.Controllers
                 return NotFound();
             }
 
-            // сущность = конверт в памяти
+            // сущность - конверт в памяти
             return Ok(_mapper.Map<ServiceResponse>(service));
         }
 

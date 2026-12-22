@@ -1,7 +1,3 @@
-using AppointMe.Api.Data;
-using AppointMe.Api.Exceptions;
-using AppointMe.Api.Models;
-using AppointMe.Api.Models.Schedule;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using AppointMe.Api.Auth;

@@ -1,4 +1,3 @@
-using AppointMe.Api.Models.Common;
 
 namespace AppointMe.UnitTests;
 

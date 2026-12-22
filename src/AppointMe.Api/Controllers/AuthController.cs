@@ -1,7 +1,4 @@
 ﻿using AppointMe.Api.Auth;
-using AppointMe.Api.Exceptions;
-using AppointMe.Api.Models;
-using AppointMe.Api.Models.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -38,7 +35,6 @@ public class AuthController : ControllerBase
 
         if (!result.Succeeded)
         {
-            // email уже занят - 409
             if (result.Errors.Any(e => e.Code == "DuplicateEmail" || e.Code == "DuplicateUserName"))
             {
                 throw new ConflictException("Email is already registered.");
@@ -69,7 +65,6 @@ public class AuthController : ControllerBase
             return Problem(detail: "Invalid email or password.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        // заблокирован → 403
         if (user.IsBlocked)
         {
             throw new ForbiddenException("User is blocked.");
