@@ -1,3 +1,5 @@
+using AppointMe.Application.Appointments.BookAppointment;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,11 +10,13 @@ namespace AppointMe.Api.Controllers;
 public class AppointmentsController : ControllerBase
 {
     private readonly BookingService _booking;
+    private readonly ISender _sender;
     private readonly ILogger<AppointmentsController> _logger;
 
-    public AppointmentsController(BookingService booking, ILogger<AppointmentsController> logger)
+    public AppointmentsController(BookingService booking, ISender sender, ILogger<AppointmentsController> logger)
     {
         _booking = booking;
+        _sender = sender;
         _logger = logger;
     }
 
@@ -20,7 +24,12 @@ public class AppointmentsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateAppointmentRequest request)
     {
-        var response = await _booking.CreateAsync(request);
+        var response = await _sender.Send(new BookAppointmentCommand
+        {
+            BusinessId = request.BusinessId,
+            ServiceId = request.ServiceId,
+            StartTime = request.StartTime
+        });
 
         _logger.LogInformation("Appointment {AppointmentId} booked for business {BusinessId}, service {ServiceId} at {StartTime}",
             response.Id, response.BusinessId, response.ServiceId, response.StartTime);

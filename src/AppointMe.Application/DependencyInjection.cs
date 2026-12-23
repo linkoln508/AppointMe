@@ -12,6 +12,8 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
+
         // сервисы с бизнес-логикой
         services.AddScoped<BookingService>();
         services.AddScoped<SlotService>();
