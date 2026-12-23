@@ -1,0 +1,21 @@
+using FluentValidation;
+using AppointMe.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AppointMe.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddAutoMapper(typeof(DependencyInjection));
+
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+
+        // сервисы с бизнес-логикой
+        services.AddScoped<BookingService>();
+        services.AddScoped<SlotService>();
+
+        return services;
+    }
+}

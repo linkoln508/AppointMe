@@ -1,5 +1,4 @@
-﻿using AppointMe.Api.Models;
-
+﻿
 namespace AppointMe.Api.Auth;
 
 public interface ITokenService

@@ -1,7 +1,5 @@
 ﻿using AppointMe.Api.Auth;
-using AppointMe.Api.Data;
 using AppointMe.Api.Middleware;
-using AppointMe.Api.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,18 +12,18 @@ using AppointMe.Api.Options;
 using Microsoft.Extensions.Options;
 using FluentValidation;
 using Serilog;
+using AppointMe.Application;
+using AppointMe.Infrastructure;
 using System.IdentityModel.Tokens.Jwt;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Serilog вместо стандартного логгера, настройки из раздела "Serilog"
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
     .ReadFrom.Services(services)
     .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName));
 
 builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -69,30 +67,16 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-var connectionString = builder.Configuration.GetConnectionString("Default");
-builder.Services.AddDbContext<AppointMeDbContext>(options =>
-    options.UseNpgsql(connectionString)
-           .UseSnakeCaseNamingConvention());
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddIdentityCore<ApplicationUser>(options =>
-{
-    options.Password.RequiredLength = 8;
-    options.Password.RequireDigit = true;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireNonAlphanumeric = false;
-    options.User.RequireUniqueEmail = true;
-    options.Password.RequireLowercase = false;
-})
-    .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<AppointMeDbContext>();
+// текущий пользователь и время для Application
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-
-builder.Services.AddOptions<SeedOptions>()
-    .Bind(builder.Configuration.GetSection(SeedOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
@@ -149,22 +133,10 @@ builder.Services.AddAuthorizationBuilder()
         policy.Requirements.Add(new BusinessOwnerRequirement());
     });
     
-builder.Services.AddAutoMapper(typeof(Program));
-
-builder.Services.AddScoped<ICategoryRepository, EfCategoryRepository>();
-
-builder.Services.AddScoped<IBusinessRepository, EfBusinessRepository>();
-
-builder.Services.AddScoped<IServiceRepository, EfServiceRepository>();
 
 builder.Services.AddScoped<IAuthorizationHandler, BusinessOwnerHandler>();
 
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
-
-builder.Services.AddScoped<IWorkingHoursRepository, EfWorkingHoursRepository>();
-
-builder.Services.AddScoped<IAppointmentRepository, EfAppointmentRepository>();
-
 
 builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
@@ -179,7 +151,6 @@ using (var scope = app.Services.CreateScope())
     await AdminSeeder.SeedAsync(scope.ServiceProvider);
 }
 
-// одна строка лога на запрос: метод, путь, статус, время
 app.UseSerilogRequestLogging(options =>
 {
     options.EnrichDiagnosticContext = (diagnostic, httpContext) =>

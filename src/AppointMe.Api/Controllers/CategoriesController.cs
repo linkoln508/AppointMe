@@ -1,7 +1,4 @@
 ﻿using AppointMe.Api.Auth;
-using AppointMe.Api.Data;
-using AppointMe.Api.Models;
-using AppointMe.Api.Models.Categories;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -56,7 +53,7 @@ namespace AppointMe.Api.Controllers
                 Slug = request.Slug
             };
 
-            // такой slug уже есть -> 409 в GlobalExceptionHandler
+            // такой slug уже есть - 409
             var newId = await _repository.CreateAsync(category);
 
             return CreatedAtAction(nameof(GetById), new { id = newId }, _mapper.Map<CategoryResponse>(category));
@@ -82,7 +79,7 @@ namespace AppointMe.Api.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            // категорию используют бизнесы -> 409 в GlobalExceptionHandler
+            // категорию используют бизнесы - 409
             var deleted = await _repository.DeleteAsync(id);
 
             return deleted ? NoContent() : NotFound();

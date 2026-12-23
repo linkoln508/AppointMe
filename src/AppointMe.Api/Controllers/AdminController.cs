@@ -1,14 +1,10 @@
 using AppointMe.Api.Auth;
-using AppointMe.Api.Models;
-using AppointMe.Api.Models.Admin;
-using AppointMe.Api.Models.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using AppointMe.Api.Data;
 
 namespace AppointMe.Api.Controllers;
 
@@ -38,7 +34,6 @@ public class AdminController : ControllerBase
 
         var result = new List<AdminUserResponse>();
 
-        // роли только для пользователей
         foreach (var user in users.Items)
         {
             var roles = await _userManager.GetRolesAsync(user);

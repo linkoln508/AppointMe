@@ -1,4 +1,3 @@
-using AppointMe.Api.Models;
 using FluentAssertions;
 
 namespace AppointMe.UnitTests;
@@ -17,7 +16,7 @@ public class AppointmentTests
         };
     }
 
-    // 1. подтверждённая будущая запись → отменяется
+    // подтверждённая запись - отменяется
     [Fact]
     public void Cancel_ConfirmedFuture_SetsCancelled()
     {
@@ -30,7 +29,7 @@ public class AppointmentTests
         appointment.CancelledAt.Should().Be(Now);
     }
 
-    // 2. уже началась → нельзя
+    // уже началась - нельзя
     [Fact]
     public void Cancel_PastAppointment_ReturnsError()
     {
@@ -43,7 +42,7 @@ public class AppointmentTests
         appointment.CancelledAt.Should().BeNull();
     }
 
-    // 3. уже отменена или завершена → нельзя
+    // уже отменена или завершена - нельзя
     [Theory]
     [InlineData(AppointmentStatus.Cancelled)]
     [InlineData(AppointmentStatus.Completed)]
@@ -57,7 +56,7 @@ public class AppointmentTests
         appointment.Status.Should().Be(status);
     }
 
-    // 4. подтверждённая, уже закончилась → завершается
+    // подтверждённая\уже закончилась - завершается
     [Fact]
     public void Complete_ConfirmedEnded_SetsCompleted()
     {
@@ -69,7 +68,7 @@ public class AppointmentTests
         appointment.Status.Should().Be(AppointmentStatus.Completed);
     }
 
-    // 5. ещё не закончилась → нельзя
+    // ещё не закончилась - нельзя
     [Fact]
     public void Complete_NotEndedYet_ReturnsError()
     {
@@ -81,7 +80,7 @@ public class AppointmentTests
         appointment.Status.Should().Be(AppointmentStatus.Confirmed);
     }
 
-    // 6. отменённую завершить нельзя
+    // отменённую завершить нельзя
     [Fact]
     public void Complete_Cancelled_ReturnsError()
     {

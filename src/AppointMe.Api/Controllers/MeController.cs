@@ -1,8 +1,4 @@
 ﻿using AppointMe.Api.Auth;
-using AppointMe.Api.Data;
-using AppointMe.Api.Models.Appointments;
-using AppointMe.Api.Models.Businesses;
-using AppointMe.Api.Models.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

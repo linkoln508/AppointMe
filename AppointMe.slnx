@@ -4,6 +4,9 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AppointMe.Api/AppointMe.Api.csproj" />
+    <Project Path="src/AppointMe.Application/AppointMe.Application.csproj" />
+    <Project Path="src/AppointMe.Domain/AppointMe.Domain.csproj" />
+    <Project Path="src/AppointMe.Infrastructure/AppointMe.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AppointMe.IntegrationTests/AppointMe.IntegrationTests.csproj" />

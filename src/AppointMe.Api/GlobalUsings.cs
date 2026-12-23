@@ -1,0 +1,17 @@
+global using AppointMe.Domain;
+global using AppointMe.Domain.Entities;
+global using AppointMe.Domain.Scheduling;
+global using AppointMe.Application.Exceptions;
+global using AppointMe.Application.Interfaces;
+global using AppointMe.Application.Options;
+global using AppointMe.Application.Services;
+global using AppointMe.Application.Models.Admin;
+global using AppointMe.Application.Models.Appointments;
+global using AppointMe.Application.Models.Auth;
+global using AppointMe.Application.Models.Businesses;
+global using AppointMe.Application.Models.Categories;
+global using AppointMe.Application.Models.Common;
+global using AppointMe.Application.Models.Schedule;
+global using AppointMe.Application.Models.Services;
+global using AppointMe.Infrastructure.Data;
+global using AppointMe.Infrastructure.Identity;
