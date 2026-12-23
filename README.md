@@ -4,7 +4,7 @@ AppointMe is a small booking app. Customers can find local businesses (barbers, 
 
 ## Database
 
-We use PostgreSQL 17 running in Docker. Tables are created by EF Core migrations (they are in `src/AppointMe.Api/Migrations`).
+We use PostgreSQL 17 running in Docker. Tables are created by EF Core migrations (they are in `src/AppointMe.Infrastructure/Migrations`).
 
 First time setup:
 
@@ -13,14 +13,17 @@ First time setup:
 3. Copy `.env.example` to `.env` and put your own password there.
 4. Start the database from the repo root: `docker compose up -d`
 5. Install the EF Core tool (only once): `dotnet tool install --global dotnet-ef`
-6. Create the tables (from `src/AppointMe.Api`): `dotnet ef database update`
+6. Create the tables (from the repo root):
+   `dotnet ef database update --project src/AppointMe.Infrastructure --startup-project src/AppointMe.Api`
 
 To look at the data in DBeaver or pgAdmin use host `localhost`, port `5432`, and the database name, user and password from your `.env`.
 
 Stop the database: `docker compose down`
 
-If you change a model or a configuration, add a new migration:
-`dotnet ef migrations add MigrationName`
+If you change a model or a configuration, add a new migration (from the repo root):
+`dotnet ef migrations add MigrationName --project src/AppointMe.Infrastructure --startup-project src/AppointMe.Api`
+
+`--project` is where the DbContext and migrations are, `--startup-project` is where the settings and the connection string come from.
 
 The old SQL scripts are still in `docs/legacy`, just for history.
 
@@ -355,3 +358,24 @@ EF Core SQL is logged on Information level only in Development (`appsettings.Dev
 ## Indexes
 
 Migration `AddSearchIndexes` adds indexes for the most used queries: `appointments(business_id, start_time)` for slots, `appointments(customer_id, start_time)` for "My appointments" and `businesses(lower(city))` for the city filter. The `EXPLAIN ANALYZE` plans before and after, and why the indexes look like this, are in [docs/indexes.md](docs/indexes.md).
+
+## Project structure (Clean Architecture)
+
+The code is split into four projects. Arrows show who knows about whom:
+
+```
+Api  ->  Application  ->  Domain
+ |                         ^
+ +---> Infrastructure -----+
+```
+
+- `AppointMe.Domain` - entities and rules: `Appointment.Cancel/Complete`, `SlotCalculator`, `Roles`. No packages.
+- `AppointMe.Application` - DTOs, validators, AutoMapper profiles, repository interfaces, `ICurrentUser`, and services with the business logic: `BookingService` (book, cancel, complete, business day list) and `SlotService` (free slots).
+- `AppointMe.Infrastructure` - EF Core `DbContext`, configurations, migrations, repositories, Identity user.
+- `AppointMe.Api` - controllers, JWT, middleware, `CurrentUser` (reads the user from the token).
+
+Each layer registers its own stuff in `DependencyInjection.cs`: `AddApplication()` and `AddInfrastructure(config)`. Controllers only take the request, call a service or repository and return the result.
+
+The services use `TimeProvider` instead of `DateTime.Now`, so tests can set any time.
+
+Why it's done like this and what it costs: `docs/adr/003-clean-architecture.md`.

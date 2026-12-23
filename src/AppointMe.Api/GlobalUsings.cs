@@ -4,6 +4,7 @@ global using AppointMe.Domain.Scheduling;
 global using AppointMe.Application.Exceptions;
 global using AppointMe.Application.Interfaces;
 global using AppointMe.Application.Options;
+global using AppointMe.Application.Services;
 global using AppointMe.Application.Models.Admin;
 global using AppointMe.Application.Models.Appointments;
 global using AppointMe.Application.Models.Auth;

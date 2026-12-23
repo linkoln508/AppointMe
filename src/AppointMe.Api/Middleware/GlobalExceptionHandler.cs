@@ -27,7 +27,13 @@ public class GlobalExceptionHandler : IExceptionHandler
         string title;
         string detail;
 
-        if (exception is NotFoundException) // не найдено - 404
+        if (exception is BadRequestException) // неверный запрос - 400
+        {
+            status = StatusCodes.Status400BadRequest;
+            title = "Bad request";
+            detail = exception.Message;
+        }
+        else if (exception is NotFoundException) // не найдено - 404
         {
             status = StatusCodes.Status404NotFound;
             title = "Not found";
