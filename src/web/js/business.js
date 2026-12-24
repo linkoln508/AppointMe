@@ -6,7 +6,7 @@ getBusinessById(id)
   .done(function (business) {
     // Список услуг в одну строку HTML
     let servicesHtml = "";
-    business.services.forEach(function (s) {
+    business.services.filter(s => s.isActive).forEach(function (s) {
       servicesHtml += `
         <div class='service'>
           <div>

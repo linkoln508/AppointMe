@@ -88,3 +88,67 @@ function cancelAppointment(id) {
   return $.ajax({ url: API_URL + "/api/appointments/" + id + "/cancel", method: "POST" });
 }
 
+function getMyBusinesses() {
+  return $.getJSON(API_URL + "/api/me/businesses");
+}
+
+function createBusiness(data) {
+  return $.ajax({
+    url: API_URL + "/api/businesses",
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify(data)
+  });
+}
+
+function updateBusiness(id, data) {
+  return $.ajax({
+    url: API_URL + "/api/businesses/" + id,
+    method: "PUT",
+    contentType: "application/json",
+    data: JSON.stringify(data)
+  });
+}
+
+function getServices(businessId) {
+  return $.getJSON(API_URL + "/api/businesses/" + businessId + "/services");
+}
+
+function createService(businessId, data) {
+  return $.ajax({
+    url: API_URL + "/api/businesses/" + businessId + "/services",
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify(data)
+  });
+}
+
+function updateService(businessId, serviceId, data) {
+  return $.ajax({
+    url: API_URL + "/api/businesses/" + businessId + "/services/" + serviceId,
+    method: "PUT",
+    contentType: "application/json",
+    data: JSON.stringify(data)
+  });
+}
+
+function getWorkingHours(businessId) {
+  return $.getJSON(API_URL + "/api/businesses/" + businessId + "/working-hours");
+}
+
+function saveWorkingHours(businessId, days) {
+  return $.ajax({
+    url: API_URL + "/api/businesses/" + businessId + "/working-hours",
+    method: "PUT",
+    contentType: "application/json",
+    data: JSON.stringify(days)
+  });
+}
+
+function getBusinessDay(businessId, date) {
+  return $.getJSON(API_URL + "/api/businesses/" + businessId + "/appointments?date=" + date);
+}
+
+function completeAppointment(id) {
+  return $.ajax({ url: API_URL + "/api/appointments/" + id + "/complete", method: "POST" });
+}
