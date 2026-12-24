@@ -16,11 +16,92 @@
     </header>
     <main>
         <h2>Кабінет власника</h2>
+
+        <div id="list-view">
+            <h3>Мої бізнеси</h3>
+            <div id="my-businesses">Завантаження…</div>
+
+            <h3>Створити бізнес</h3>
+            <form id="create-form" class="card owner-form">
+                <label>Назва <input name="name"><span class="field-error" data-error="Name"></span></label>
+                <label>Категорія <select name="categoryId"></select><span class="field-error" data-error="CategoryId"></span></label>
+                <label>Місто <input name="city"><span class="field-error" data-error="City"></span></label>
+                <label>Адреса <input name="address"><span class="field-error" data-error="Address"></span></label>
+                <label>Телефон <input name="phone"><span class="field-error" data-error="Phone"></span></label>
+                <label>Опис <textarea name="description"></textarea><span class="field-error" data-error="Description"></span></label>
+                <button class="button" type="submit">Створити</button>
+                <p class="form-message"></p>
+            </form>
+        </div>
+
+        <div id="business-view" hidden>
+            <p><a href="owner.html">← Усі мої бізнеси</a></p>
+            <h3 id="business-title"></h3>
+
+            <div id="sections">
+                <button class="button" data-section="profile">Профіль</button>
+                <button class="button" data-section="services">Послуги</button>
+                <button class="button" data-section="hours">Години роботи</button>
+                <button class="button" data-section="schedule">Розклад</button>
+            </div>
+
+            <section data-panel="profile">
+                <form id="profile-form" class="card owner-form">
+                    <label>Назва <input name="name"><span class="field-error" data-error="Name"></span></label>
+                    <label>Категорія <select name="categoryId"></select><span class="field-error" data-error="CategoryId"></span></label>
+                    <label>Місто <input name="city"><span class="field-error" data-error="City"></span></label>
+                    <label>Адреса <input name="address"><span class="field-error" data-error="Address"></span></label>
+                    <label>Телефон <input name="phone"><span class="field-error" data-error="Phone"></span></label>
+                    <label>Опис <textarea name="description"></textarea><span class="field-error" data-error="Description"></span></label>
+                    <button class="button" type="submit">Зберегти</button>
+                    <p class="form-message"></p>
+                </form>
+            </section>
+
+            <section data-panel="services" hidden>
+                <table class="admin-table">
+                    <thead><tr><th>Назва</th><th>Ціна</th><th>Тривалість</th><th>Статус</th><th></th></tr></thead>
+                    <tbody id="services-body"></tbody>
+                </table>
+                <form id="service-form" class="card owner-form">
+                    <h4 id="service-form-title">Нова послуга</h4>
+                    <label>Назва <input name="name"><span class="field-error" data-error="Name"></span></label>
+                    <label>Ціна, грн <input name="price" type="number" step="0.01"><span class="field-error" data-error="Price"></span></label>
+                    <label>Тривалість, хв <input name="durationMinutes" type="number" step="5"><span class="field-error" data-error="DurationMinutes"></span></label>
+                    <label>Опис <textarea name="description"></textarea><span class="field-error" data-error="Description"></span></label>
+                    <button class="button" type="submit">Зберегти</button>
+                    <button class="button" type="button" id="service-cancel-edit" hidden>Скасувати редагування</button>
+                    <p class="form-message"></p>
+                </form>
+            </section>
+
+            <section data-panel="hours" hidden>
+                <form id="hours-form" class="card owner-form">
+                    <table class="admin-table">
+                        <thead><tr><th>День</th><th>Вихідний</th><th>Відкриття</th><th>Закриття</th><th>Перерва з</th><th>Перерва до</th></tr></thead>
+                        <tbody id="hours-body"></tbody>
+                    </table>
+                    <span class="field-error" data-error="days"></span>
+                    <button class="button" type="submit">Зберегти тиждень</button>
+                    <p class="form-message"></p>
+                </form>
+            </section>
+
+            <section data-panel="schedule" hidden>
+                <div class="card">
+                    <label>Дата <input type="date" id="schedule-date"></label>
+                </div>
+                <div id="schedule-list"></div>
+                <p id="schedule-message"></p>
+            </section>
+        </div>
     </main>
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-        <script src="../js/config.js"></script>
-        <script src="../js/auth.js"></script>
-        <script>requireRole(["BusinessOwner"]);</script>
-        <script src="../js/api.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>requireRole(["BusinessOwner"]);</script>
+    <script src="../js/api.js"></script>
+    <script src="../js/owner.js"></script>
 </body>
 </html>

@@ -11,5 +11,7 @@ namespace AppointMe.Application.Models.Services
         public decimal Price { get; set; }
 
         public int DurationMinutes { get; set; }
+
+        public bool IsActive { get; set; }
     }
 }
