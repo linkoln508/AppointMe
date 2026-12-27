@@ -14,13 +14,15 @@ namespace AppointMe.Api.Controllers
         private readonly ICategoryRepository _categories;
         private readonly IAuthorizationService _authorization;
         private readonly IWorkingHoursRepository _workingHours;
+        private readonly CatalogService _catalog;
 
-        public BusinessesController(IBusinessRepository businesses, ICategoryRepository categories, IAuthorizationService authorization, IWorkingHoursRepository workingHours)
+        public BusinessesController(IBusinessRepository businesses, ICategoryRepository categories, IAuthorizationService authorization, IWorkingHoursRepository workingHours, CatalogService catalog)
         {
             _businesses = businesses;
             _categories = categories;
             _authorization = authorization;
             _workingHours = workingHours;
+            _catalog = catalog;
         }
 
 
@@ -48,7 +50,7 @@ namespace AppointMe.Api.Controllers
         [ProducesResponseType<BusinessDetailsResponse>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var business = await _businesses.GetByIdWithServicesAsync(id);
+            var business = await _catalog.GetBusinessDetailsAsync(id);
             return business == null ? NotFound() : Ok(business);
         }
 

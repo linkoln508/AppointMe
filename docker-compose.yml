@@ -11,7 +11,6 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
-  # просмотр логов: http://localhost:5341
   seq:
     image: datalust/seq:latest
     container_name: appointme-seq
@@ -22,7 +21,11 @@ services:
       - "5341:80"
     volumes:
       - seqdata:/data
-
+  redis:
+    image: redis:7-alpine
+    container_name: appointme-redis
+    ports:
+      - "6379:6379"
 volumes:
   pgdata:
   seqdata:

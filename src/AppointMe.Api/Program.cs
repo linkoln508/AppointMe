@@ -69,8 +69,6 @@ builder.Services.AddOpenApi(options =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-
-// текущий пользователь и время для Application
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -82,6 +80,11 @@ builder.Services.AddOptions<JwtOptions>()
 
 builder.Services.AddOptions<BookingOptions>()
     .Bind(builder.Configuration.GetSection(BookingOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<CacheOptions>()
+    .Bind(builder.Configuration.GetSection(CacheOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
