@@ -41,7 +41,7 @@ namespace AppointMe.Api.Controllers
         [ProducesResponseType<List<string>>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetCities()
         {
-            return Ok(await _businesses.GetCitiesAsync());
+            return Ok(await _catalog.GetCitiesAsync());
         }
 
 

@@ -133,4 +133,31 @@ public class EfAppointmentRepository : IAppointmentRepository
 
         return day;
     }
+
+    public async Task<AppointmentEmailInfo?> GetEmailInfoAsync(Guid appointmentId)
+    {
+        // одним запросом - запись + услуга + бизнес + клиент
+        var info = await (
+            from a in _db.Appointments
+            join s in _db.Services on a.ServiceId equals s.Id
+            join b in _db.Businesses on a.BusinessId equals b.Id
+            join u in _db.Users on a.CustomerId equals u.Id
+            where a.Id == appointmentId
+            select new AppointmentEmailInfo
+            {
+                AppointmentId = a.Id,
+                CustomerEmail = u.Email ?? string.Empty,
+                CustomerName = u.FullName,
+                BusinessName = b.Name,
+                City = b.City,
+                Address = b.Address,
+                ServiceName = s.Name,
+                Price = s.Price,
+                StartTime = a.StartTime
+            })
+            .AsNoTracking()
+            .FirstOrDefaultAsync();
+
+        return info;
+    }
 }

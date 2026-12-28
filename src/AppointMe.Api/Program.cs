@@ -15,6 +15,7 @@ using Serilog;
 using AppointMe.Application;
 using AppointMe.Infrastructure;
 using System.IdentityModel.Tokens.Jwt;
+using Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -182,6 +183,11 @@ app.UseAuthentication();
 app.UseMiddleware<LogContextMiddleware>();
 
 app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseHangfireDashboard("/hangfire");
+}
 
 app.MapControllers();
 

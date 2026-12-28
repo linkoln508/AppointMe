@@ -10,6 +10,7 @@ public class BookAppointmentHandler : IRequestHandler<BookAppointmentCommand, Ap
     private readonly IWorkingHoursRepository _workingHours;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
+    private readonly IBackgroundJobs _jobs;
 
     public BookAppointmentHandler(
         IAppointmentRepository appointments,
@@ -17,7 +18,8 @@ public class BookAppointmentHandler : IRequestHandler<BookAppointmentCommand, Ap
         IServiceRepository services,
         IWorkingHoursRepository workingHours,
         ICurrentUser currentUser,
-        TimeProvider time)
+        TimeProvider time,
+        IBackgroundJobs jobs)
     {
         _appointments = appointments;
         _businesses = businesses;
@@ -25,6 +27,7 @@ public class BookAppointmentHandler : IRequestHandler<BookAppointmentCommand, Ap
         _workingHours = workingHours;
         _currentUser = currentUser;
         _time = time;
+        _jobs = jobs;
     }
 
     public async Task<AppointmentResponse> Handle(BookAppointmentCommand command, CancellationToken cancellationToken)
@@ -71,7 +74,8 @@ public class BookAppointmentHandler : IRequestHandler<BookAppointmentCommand, Ap
         businessDay.AppointmentsCount++;
 
         var id = await _appointments.CreateAsync(appointment);
-
+        _jobs.EnqueueConfirmationEmail(id);
+        
         return new AppointmentResponse
         {
             Id = id,

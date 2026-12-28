@@ -26,6 +26,12 @@ services:
     container_name: appointme-redis
     ports:
       - "6379:6379"
+  mailpit:
+    image: axllent/mailpit
+    container_name: appointme-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 volumes:
   pgdata:
   seqdata:

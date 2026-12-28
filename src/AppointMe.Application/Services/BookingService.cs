@@ -7,17 +7,20 @@ public class BookingService
     private readonly IBusinessRepository _businesses;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
+    private readonly IBackgroundJobs _jobs;
 
     public BookingService(
         IAppointmentRepository appointments,
         IBusinessRepository businesses,
         ICurrentUser currentUser,
-        TimeProvider time)
+        TimeProvider time,
+        IBackgroundJobs jobs)
     {
         _appointments = appointments;
         _businesses = businesses;
         _currentUser = currentUser;
         _time = time;
+        _jobs = jobs;
     }
 
     // локальное время, как раньше DateTime.Now
@@ -49,6 +52,8 @@ public class BookingService
         businessDay.AppointmentsCount--;
 
         await _appointments.SaveAsync();
+
+        _jobs.EnqueueCancellationEmail(appointment.Id);
     }
 
     public async Task CompleteAsync(Guid id)
