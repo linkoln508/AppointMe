@@ -16,6 +16,8 @@ using AppointMe.Application;
 using AppointMe.Infrastructure;
 using System.IdentityModel.Tokens.Jwt;
 using Hangfire;
+using AppointMe.Api.Hangfire;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -177,17 +179,20 @@ app.UseHttpsRedirection();
 
 app.UseCors("Frontend");
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseHangfireDashboard("/hangfire", new DashboardOptions
+        {
+            Authorization = new[] { new DevDashboardAuthorizationFilter() }
+        });
+}
+
 app.UseAuthentication();
 
 // UserId и TraceId во все логи запроса
 app.UseMiddleware<LogContextMiddleware>();
 
 app.UseAuthorization();
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseHangfireDashboard("/hangfire");
-}
 
 app.MapControllers();
 
