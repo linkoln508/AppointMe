@@ -21,6 +21,7 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.StartTime).HasColumnType("timestamp without time zone");
         builder.Property(a => a.EndTime).HasColumnType("timestamp without time zone");
         builder.Property(a => a.CancelledAt).HasColumnType("timestamp without time zone");
+        builder.Property(a => a.ReminderSentAt).HasColumnType("timestamp without time zone");
         builder.Property(a => a.CreatedAt)
             .HasColumnType("timestamp without time zone")
             .HasDefaultValueSql("now()");

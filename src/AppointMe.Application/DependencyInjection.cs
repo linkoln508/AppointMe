@@ -14,9 +14,10 @@ public static class DependencyInjection
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
-        // сервисы с бизнес-логикой
+        // бизнес логика
         services.AddScoped<BookingService>();
         services.AddScoped<SlotService>();
+        services.AddScoped<CatalogService>();
 
         return services;
     }

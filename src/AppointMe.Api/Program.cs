@@ -15,6 +15,9 @@ using Serilog;
 using AppointMe.Application;
 using AppointMe.Infrastructure;
 using System.IdentityModel.Tokens.Jwt;
+using Hangfire;
+using AppointMe.Api.Hangfire;
+using AppointMe.Infrastructure.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -69,8 +72,6 @@ builder.Services.AddOpenApi(options =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-
-// текущий пользователь и время для Application
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -82,6 +83,16 @@ builder.Services.AddOptions<JwtOptions>()
 
 builder.Services.AddOptions<BookingOptions>()
     .Bind(builder.Configuration.GetSection(BookingOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<CacheOptions>()
+    .Bind(builder.Configuration.GetSection(CacheOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<ReminderOptions>()
+    .Bind(builder.Configuration.GetSection(ReminderOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
@@ -151,6 +162,8 @@ using (var scope = app.Services.CreateScope())
     await AdminSeeder.SeedAsync(scope.ServiceProvider);
 }
 
+app.Services.RegisterRecurringJobs(app.Configuration);
+
 app.UseSerilogRequestLogging(options =>
 {
     options.EnrichDiagnosticContext = (diagnostic, httpContext) =>
@@ -172,6 +185,14 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors("Frontend");
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseHangfireDashboard("/hangfire", new DashboardOptions
+        {
+            Authorization = new[] { new DevDashboardAuthorizationFilter() }
+        });
+}
 
 app.UseAuthentication();
 

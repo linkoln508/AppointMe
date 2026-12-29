@@ -9,13 +9,12 @@ using Testcontainers.PostgreSql;
 
 namespace AppointMe.IntegrationTests;
 
-// Запускает API внутри теста + PostgreSQL в Docker.
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17")
     .Build();
 
-    // Запустить базу и применить миграции
+    // База + миграции
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -30,7 +29,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await base.DisposeAsync();
     }
 
-    // Доступ к тестовой базе
+    // Тестовая база доступ
     public AppointMeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AppointMeDbContext>()
@@ -43,6 +42,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Подменное подключение к базе
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppointMeDbContext>>();
@@ -50,10 +51,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddDbContext<AppointMeDbContext>(options => options
                 .UseNpgsql(_postgres.GetConnectionString())
                 .UseSnakeCaseNamingConvention());
+
+            services.RemoveAll<IBackgroundJobs>();
+            services.AddSingleton<IBackgroundJobs, FakeBackgroundJobs>();
         });
     }
 
-    // клиент сразу по https
     public HttpClient CreateHttpsClient()
     {
         return CreateClient(new WebApplicationFactoryClientOptions

@@ -2,6 +2,7 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using AppointMe.Application.Services;
 
 namespace AppointMe.Api.Controllers
 {
@@ -11,11 +12,13 @@ namespace AppointMe.Api.Controllers
     {
         private readonly ICategoryRepository _repository;
         private readonly IMapper _mapper;
+        private readonly CatalogService _catalog;
 
-        public CategoriesController(ICategoryRepository repository, IMapper mapper)
+        public CategoriesController(ICategoryRepository repository, IMapper mapper, CatalogService catalog)
         {
             _repository = repository;
             _mapper = mapper;
+            _catalog = catalog;
         }
 
         [AllowAnonymous]
@@ -23,8 +26,7 @@ namespace AppointMe.Api.Controllers
         [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll()
         {
-            var categories = await _repository.GetAllAsync();
-            return Ok(categories);
+            return Ok(await _catalog.GetCategoriesAsync());
         }
 
         [AllowAnonymous]
