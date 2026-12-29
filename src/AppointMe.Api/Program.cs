@@ -17,7 +17,7 @@ using AppointMe.Infrastructure;
 using System.IdentityModel.Tokens.Jwt;
 using Hangfire;
 using AppointMe.Api.Hangfire;
-
+using AppointMe.Infrastructure.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -90,7 +90,7 @@ builder.Services.AddOptions<CacheOptions>()
     .Bind(builder.Configuration.GetSection(CacheOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
-    
+
 builder.Services.AddOptions<ReminderOptions>()
     .Bind(builder.Configuration.GetSection(ReminderOptions.SectionName))
     .ValidateDataAnnotations()
@@ -161,6 +161,8 @@ using (var scope = app.Services.CreateScope())
 {
     await AdminSeeder.SeedAsync(scope.ServiceProvider);
 }
+
+app.Services.RegisterRecurringJobs(app.Configuration);
 
 app.UseSerilogRequestLogging(options =>
 {

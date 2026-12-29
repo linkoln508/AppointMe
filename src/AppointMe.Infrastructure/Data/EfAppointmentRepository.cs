@@ -160,4 +160,13 @@ public class EfAppointmentRepository : IAppointmentRepository
 
         return info;
     }
+
+    public async Task<List<Appointment>> GetToAutoCompleteAsync(DateTime endedBefore, int take)
+    {
+        return await _db.Appointments
+            .Where(a => a.Status == AppointmentStatus.Confirmed && a.EndTime < endedBefore)
+            .OrderBy(a => a.EndTime)
+            .Take(take)
+            .ToListAsync();
+    }
 }
