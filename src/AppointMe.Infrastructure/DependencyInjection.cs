@@ -65,7 +65,9 @@ public static class DependencyInjection
             .UseRecommendedSerializerSettings()
             .UsePostgreSqlStorage(
                 options => options.UseNpgsqlConnection(connectionString),
-                new PostgreSqlStorageOptions { SchemaName = "hangfire" }));
+                new PostgreSqlStorageOptions { SchemaName = "hangfire" })
+            // 5 попыток вместо 10 по умолчанию; после них задача уходит в Failed
+            .UseFilter(new AutomaticRetryAttribute { Attempts = 5 }));
                 
         services.AddHangfireServer();
 
