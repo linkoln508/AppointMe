@@ -23,7 +23,6 @@ public class BookingService
         _jobs = jobs;
     }
 
-    // локальное время, как раньше DateTime.Now
     private DateTime Now => _time.GetLocalNow().DateTime;
 
     public async Task CancelAsync(Guid id)
@@ -34,7 +33,6 @@ public class BookingService
             throw new NotFoundException("Appointment not found.");
         }
 
-        // отменить может клиент этой записи, владелец бизнеса или админ
         if (appointment.CustomerId != _currentUser.UserId)
         {
             await EnsureOwnerOrAdminAsync(appointment.BusinessId, "You can't cancel this appointment.");
@@ -49,11 +47,16 @@ public class BookingService
             throw new ConflictException(error);
         }
 
-        businessDay.AppointmentsCount--;
+                businessDay.AppointmentsCount--;
 
         await _appointments.SaveAsync();
 
         _jobs.EnqueueCancellationEmail(appointment.Id);
+
+        if (appointment.ReminderJobId != null)
+        {
+            _jobs.DeleteJob(appointment.ReminderJobId);
+        }
     }
 
     public async Task CompleteAsync(Guid id)
@@ -82,7 +85,6 @@ public class BookingService
         return await _appointments.GetForBusinessDayAsync(businessId, date);
     }
 
-    // та же проверка, что в BusinessOwnerHandler: админ или владелец
     private async Task EnsureOwnerOrAdminAsync(Guid businessId, string message)
     {
         var business = await _businesses.GetByIdAsync(businessId);

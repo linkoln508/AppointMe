@@ -22,4 +22,15 @@ public class HangfireBackgroundJobs : IBackgroundJobs
     {
         _client.Enqueue<SendAppointmentEmailJob>(job => job.SendCancellationAsync(appointmentId));
     }
+
+    public string ScheduleReminderEmail(Guid appointmentId, TimeSpan delay)
+    {
+        
+        return _client.Schedule<SendAppointmentEmailJob>(job => job.SendReminderAsync(appointmentId), delay);
+    }
+
+    public void DeleteJob(string jobId)
+    {
+        _client.Delete(jobId);
+    }
 }

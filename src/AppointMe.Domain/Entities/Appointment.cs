@@ -11,6 +11,8 @@ namespace AppointMe.Domain.Entities
         public AppointmentStatus Status { get; set; } = AppointmentStatus.Confirmed;
         public DateTime CreatedAt { get; set; }
         public DateTime? CancelledAt { get; set; }
+        public string? ReminderJobId { get; set; }
+        public DateTime? ReminderSentAt { get; set; }
 
         public string? Cancel(DateTime now)
         {

@@ -38,7 +38,20 @@ public static class AppointmentEmails
         };
     }
 
-    // общий блок
+    public static EmailContent Reminder(AppointmentEmailInfo info)
+    {
+        return new EmailContent
+        {
+            Subject = $"Нагадування: {info.BusinessName}, {info.StartTime:dd.MM.yyyy HH:mm}",
+            HtmlBody = $"""
+                <p>Вітаємо, {Encode(info.CustomerName)}!</p>
+                <p>Нагадуємо про ваш запис.</p>
+                {Details(info)}
+                <p>Якщо плани змінились, запис можна скасувати в особистому кабінеті.</p>
+                """
+        };
+    }
+    
     private static string Details(AppointmentEmailInfo info)
     {
         return $"""

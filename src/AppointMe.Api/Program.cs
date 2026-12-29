@@ -90,6 +90,11 @@ builder.Services.AddOptions<CacheOptions>()
     .Bind(builder.Configuration.GetSection(CacheOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
+    
+builder.Services.AddOptions<ReminderOptions>()
+    .Bind(builder.Configuration.GetSection(ReminderOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services.AddOptions<RequestTimingOptions>()
     .Bind(builder.Configuration.GetSection(RequestTimingOptions.SectionName))
